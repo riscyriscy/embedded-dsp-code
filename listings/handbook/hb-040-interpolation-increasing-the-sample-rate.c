@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 8: Multirate DSP: Decimation, Interpolation, and CIC Filters / Interpolation: increasing the sample rate
- * Listing 41 of 119 (index 40, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 41 of 122 (index 40, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: src/hb_interpolate.c include/hb_interpolate.h | Checked by: tests/test_B_interpolate.c: bit-exact vs int64 reference L=1..8 incl. saturation, restored gain (DC), line amplitudes of fundamental + images vs |H(f)| of the 19 taps
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * No longer printed in the book (November 2026): this listing is now a paragraph that points to Field Manual listing fm-017 (interpolate_by_L). The text below is the former Handbook listing, kept so the compiled module still matches it.

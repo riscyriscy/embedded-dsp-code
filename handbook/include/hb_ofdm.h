@@ -36,6 +36,6 @@ void cfo_correct(complex_t *block, int n, float phase_per_sample);
 complex_t equalize_subcarrier(complex_t received, complex_t channel_estimate_h);
 void estimate_channel_comb_pilots(const complex_t *received, const complex_t *known_pilots, complex_t *channel_estimate, int num_subcarriers);
 void ofdm_clip_papr(complex_t *time_domain, int n, float clip_ceiling);
-void ofdm_apply_window(complex_t *symbol_with_cp, int total_len, int window_len);
+void ofdm_apply_window(complex_t *sym, int n, int cp_len, int window_len);
 
 #endif /* HB_OFDM_H */

@@ -346,32 +346,40 @@ int main(void) {
         CHECK(memcmp(zs, ys, n * sizeof(complex_t)) == 0, "huge ceiling: unchanged");
     }
 
-    /* ===================== HB[89] raised-cosine window ===================== */
+    /* ===================== HB[89] raised-cosine window with cyclic suffix ===================== */
     {
-        int total = 80, W = 16;
-        for (int i = 0; i < total; i++) { xs[i].re = 1.0f; xs[i].im = -2.0f; }
-        ofdm_apply_window(xs, total, W);
-        double e = 0; int mid_ok = 1;
-        for (int i = 0; i < total; i++) {
-            double w = 1.0;
-            if (i < W) w = 0.5 * (1.0 - cos(PI_D * i / W));
-            if (i >= total - W) w = 0.5 * (1.0 - cos(PI_D * (total - 1 - i) / W));
-            double d = fabs(xs[i].re - w) + fabs(xs[i].im + 2 * w); if (d > e) e = d;
-            if (i >= W && i < total - W && (xs[i].re != 1.0f || xs[i].im != -2.0f)) mid_ok = 0;
-        }
-        CHECK(e < 1e-5, "window == 0.5(1 - cos(pi i/W)) on the head and mirrored on the tail (max err %g)", e);
-        CHECK(mid_ok, "samples between the two ramps are untouched");
-        CHECK(xs[0].re == 0.0f && xs[total - 1].re == 0.0f, "first and last sample are zeroed (taper(0) = 0)");
-        CHECK(xs[W - 1].re < 1.0f && xs[W].re == 1.0f, "ramp has not quite reached 1.0 at i = W-1 (%.6f)", xs[W - 1].re);
-        /* overlap-add of two adjacent symbols whose W-sample ramps overlap sample for sample does not sum to exactly 1 */
-        double worst = 0;
+        int n = 64, cp = 16, W = 8, total = cp + n + W;
+        complex_t sym[64 + 16 + 8], orig[64 + 16 + 8];
+        for (int i = 0; i < cp + n; i++) { sym[i].re = (float)((i * 37) % 11) - 5.0f; sym[i].im = (float)((i * 13) % 7) - 3.0f; }
+        for (int i = 0; i < cp; i++) sym[i] = sym[n + i];          /* the cyclic prefix copies the tail */
+        for (int i = cp + n; i < total; i++) { sym[i].re = 99.0f; sym[i].im = 99.0f; }
+        memcpy(orig, sym, sizeof sym);
+        ofdm_apply_window(sym, n, cp, W);
+        CHECK(memcmp(&sym[W], &orig[W], (size_t)(cp + n - W) * sizeof(complex_t)) == 0,
+              "the n FFT samples (and the untapered part of the prefix) are untouched");
+        double e = 0;
         for (int i = 0; i < W; i++) {
-            double tail = 0.5 * (1.0 - cos(PI_D * i / W));                 /* gain on the tail sample total-1-i of symbol A */
-            double head = 0.5 * (1.0 - cos(PI_D * (W - 1 - i) / W));       /* gain on the head sample (W-1-i) of symbol B that lands on the same instant */
-            double dev = fabs(tail + head - 1.0); if (dev > worst) worst = dev;
+            double r = 0.5 * (1.0 - cos(PI_D * (i + 0.5) / W));
+            double d1 = fabs(sym[i].re - r * orig[i].re) + fabs(sym[i].im - r * orig[i].im);
+            int t2 = cp + n + W - 1 - i;                        /* suffix sample, falling edge */
+            double d2 = fabs(sym[t2].re - r * orig[cp + W - 1 - i].re) + fabs(sym[t2].im - r * orig[cp + W - 1 - i].im);
+            if (d1 > e) e = d1;
+            if (d2 > e) e = d2;
         }
-        printf("  [info] window overlap-add gain deviation from 1.0 (W=%d): max %.4f\n", W, worst);
-        CHECK(worst > 0.01 && worst < 0.2, "overlapped ramps sum to 1 only within %.3f (ramp is sampled at i/W, not (i+1/2)/W)", worst);
+        CHECK(e < 1e-5, "prefix head rises and the suffix (a copy of the first W samples after the prefix) falls on 0.5(1 - cos(pi (i + 1/2)/W)) (max err %g)", e);
+        /* overlap-add: the suffix of one symbol lands on the prefix head of the next */
+        double worst = 0;
+        for (int k = 0; k < W; k++) {
+            double fall = 0.5 * (1.0 - cos(PI_D * (W - 1 - k + 0.5) / W));
+            double rise = 0.5 * (1.0 - cos(PI_D * (k + 0.5) / W));
+            double dev = fabs(fall + rise - 1.0); if (dev > worst) worst = dev;
+        }
+        CHECK(worst < 1e-12, "overlapped edges sum to exactly 1 (max deviation %g)", worst);
+        /* the FFT of the n samples after the prefix is the same before and after windowing */
+        complex_t a[64], b2[64], fa[64], fb[64];
+        for (int i = 0; i < n; i++) { a[i] = orig[cp + i]; b2[i] = sym[cp + i]; }
+        fft(a, fa, n); fft(b2, fb, n);
+        CHECK(memcmp(fa, fb, sizeof fa) == 0, "subcarriers recovered by the receiver's FFT are unchanged by the taper");
     }
     TEST_DONE("test_D_ofdm");
 }

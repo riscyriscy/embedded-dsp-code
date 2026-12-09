@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 15: On-Off Keying (OOK), RFID, and NFC / On-Off Keying: the simplest possible modulation
- * Listing 94 of 119 (index 93, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 94 of 122 (index 93, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ook.c include/hb_ook.h | Checked by: tests/test_D_ook.c: exact cases, +6.80%/-2.79% worst-case error, Manchester OOK with adaptive threshold vs fixed under a 20 dB fade, >>4 quantization/dead-band notes (N-D4)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

@@ -117,7 +117,7 @@ int main(void) {
     static int32_t pm[NUM_STATES]; static int32_t bm[NUM_STATES][2]; static uint8_t win[NUM_STATES];
     for (int s = 0; s < NUM_STATES; s++) { bm[s][0] = s & 7; bm[s][1] = 7 - (s & 7); }
     MEASURE("viterbi_acs_step, 64 states", "bit", viterbi_acs_step(pm, bm, win); sink = win[n & 63]);
-    static qpsk_loopback_rx_t rx; loopback_reset(&rx, 2400.0f);
+    static qpsk_loopback_rx_t rx; loopback_reset(&rx, 9600.0f);
     MEASURE("qpsk_loopback_process_sample", "sample", qpsk_loopback_process_sample(&rx, x32[n], (uint8_t)(n & 3)));
     return 0;
 }

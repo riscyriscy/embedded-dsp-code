@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 11: Digital Demodulation In Depth / 5. Equalization (when the channel itself distorts the signal)
- * Listing 77 of 119 (index 76, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 77 of 122 (index 76, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_lms_eq.h src/hb_lms_eq.c | Checked by: tests/test_C_ch8_lms.c (vs Wiener MMSE): convergence, step-size bound
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

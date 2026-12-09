@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 5: I/Q and the Demod Chain / Exporting the RRC taps: design_rrc.py
- * Listing 33 of 61 (index 32, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 33 of 64 (index 32, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_timing.h src/fm_timing.c | Checked by: tests/test_nco_qpsk.c (Gardner sign, interpolator, PI loop)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -25,5 +25,5 @@ int32_t timing_interpolate_linear(int32_t sample_a, int32_t sample_b, int32_t mu
 typedef struct { int32_t integrator; int32_t kp, ki; } timing_loop_t;
 int32_t timing_loop_update(timing_loop_t *l, int32_t error) {
     l->integrator += (l->ki * error) >> 16;
-    return ((l->kp * error) >> 16) + l->integrator;   // adjustment added to t->mu
+    return ((l->kp * error) >> 16) + l->integrator;   // adjustment to mu; the caller applies it
 }

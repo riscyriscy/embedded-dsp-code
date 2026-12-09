@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / Per-subcarrier equalization and pilot subcarriers
- * Listing 87 of 119 (index 86, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 87 of 122 (index 86, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h | Checked by: tests/test_D_ofdm.c: equalize_subcarrier vs double complex division, H=0 non-finite note
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

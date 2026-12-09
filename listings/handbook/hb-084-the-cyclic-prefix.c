@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / The cyclic prefix
- * Listing 85 of 119 (index 84, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 85 of 122 (index 84, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h | Checked by: tests/test_D_ofdm.c: CP layout; 4-tap multipath with CP gives Y=HX, one-tap equalizer recovers all 64 QPSK subcarriers; no-CP negative control fails
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

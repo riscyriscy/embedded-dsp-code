@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / Carrier frequency offset (CFO): estimating it from the CP itself
- * Listing 86 of 119 (index 85, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 86 of 122 (index 85, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h | Checked by: tests/test_D_ofdm.c: CP-correlation phase = -2 pi eps for 7 offsets, cfo_correct restores subcarriers, +-0.5 ambiguity (0.7 reads -0.3), integer offset invisible; N-D1
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

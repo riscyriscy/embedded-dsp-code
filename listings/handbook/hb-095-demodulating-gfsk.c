@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 16: Bluetooth and BLE: What the Module Is Doing / Demodulating GFSK
- * Listing 96 of 119 (index 95, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 96 of 122 (index 95, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ble.c include/hb_ble.h (links src/hb_fm_demod.c) | Checked by: tests/test_D_ble.c: ideal FSK h=0.5 and Gaussian BT=0.5 FSK, 0 wrong decisions; sign convention; zero deviation -> 0; dead zone below ~580 counts (N-D7)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

@@ -1,5 +1,5 @@
 Embedded DSP Handbook, Chapter 20: CPU Processing Requirements for Modulation and Demodulation / A back-of-envelope CPU budget formula
-Listing 103 of 119 (index 102, counting from 0 in book order), exactly as it appears in the book.
+Listing 103 of 122 (index 102, counting from 0 in book order), exactly as it appears in the book.
 Status: not-code | Built as: reference/hbD_102_cpu_budget_formula.txt | Checked by: pseudo-code formula with no worked numbers; nothing numeric to test
 MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 ---

@@ -1,9 +1,13 @@
 Embedded DSP Field Manual, Chapter 9: FEC and the CPU Budget / CPU and memory budget
-Listing 49 of 61 (index 48, counting from 0 in book order), exactly as it appears in the book.
+Listing 49 of 64 (index 48, counting from 0 in book order), exactly as it appears in the book.
 Status: not-code | Built as: (worked example) | Checked by: CPU budget numbers
 MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 ---
+adc_rate    = 9600 * 4 = 38400 Hz                           // the mixer and the halfband
 sample_rate = 9600 * 2 = 19200 Hz                           // the matched filter's own rate
+
+halfband_cost = 19 taps * 3 cycles/tap * 2 rails = 114 cycles/sample, at the ADC rate
+halfband_cycles_per_second = 38400 * 114 = 4,377,600
 
 matched_filter_cost = 19 taps * 3 cycles/tap * 2 rails (I, Q) = 114 cycles/sample   // this book's own
                                                                                       // ~3 cycles/tap
@@ -15,8 +19,8 @@ loop_and_decision_cost = timing_loop_update_cost + carrier_loop_update_cost + de
                                                                  // handful of Q16 multiply-adds
 loop_cycles_per_second = 9600 * 45 = 432,000
 
-required_cycles_per_second = 2,188,800 + 432,000 = 2,620,800
+required_cycles_per_second = 4,377,600 + 2,188,800 + 432,000 = 6,998,400
 
 available_cycles_per_second = 80,000,000 * 0.5 = 40,000,000    // 80 MHz M4, 50% budgeted to this chain
 
-ratio = 2,620,800 / 40,000,000 ~= 0.066
+ratio = 6,998,400 / 40,000,000 ~= 0.175

@@ -1,8 +1,9 @@
 /*
  * Embedded DSP Handbook, Chapter 22: Test and Validation Methodology / One complete loopback chain, wired end to end
- * Listing 118 of 119 (index 117, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 118 of 122 (index 117, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_loopback.h src/hb_loopback.c | Checked by: tests/test_E_chain.c: 300 symbols at 2 sps with a 45 Hz offset: 0 bit errors from symbol 250 at +-45 Hz; AGC settles, Costas frequency within 15 Hz
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
+ * In the book (December 2026) this listing is no longer printed: Chapter 22 describes the redesigned 4 samples/symbol receiver that the Field Manual prints in its Chapter 10 (fm-052, fm-053). The text below is the former 2 samples/symbol design, kept so the compiled module still matches it.
  */
 #define GARDNER_ONLY_SYMBOLS 40   // symbols of Gardner-only acquisition before the Costas loop comes
                                    // online - Chapter 12's own staged-acquisition guidance: let timing

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 11: Digital Demodulation In Depth / 1. Matched filtering: purpose and mechanism
- * Listing 70 of 119 (index 69, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 70 of 122 (index 69, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: tests/shims/hb_C_snippet_69.inc (+ foundation hb_fir_q15) | Checked by: tests/test_C_ch8_matched.c (calls run verbatim on a 19-tap RRC; Q15 convolution and ISI-free cascade vs analytic RC)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

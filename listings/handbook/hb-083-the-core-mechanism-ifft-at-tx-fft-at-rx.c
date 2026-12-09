@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / The core mechanism: IFFT at TX, FFT at RX
- * Listing 84 of 119 (index 83, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 84 of 122 (index 83, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h (needs src/hb_qpsk.c, src/hb_fft.c) | Checked by: tests/test_D_ofdm.c: ifft vs naive IDFT, round trip N=2048, modulate vs IDFT of Gray QPSK, bit packing, TX->RX dibits
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -37,15 +37,12 @@ void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n) {
     }
 }
 
-// freq_domain_scratch is CALLER-supplied, not a local array: the same OFDM_MAX_SUBCARRIERS
-// * 8 bytes = 16 KB that ifft() above used to hide in a local array, just moved to wherever
-// the caller actually wants that storage duration to live (typically a static or BSS
-// buffer declared once, the same pattern Chapter 4's Lab 0 already uses for its own
-// persistent FFT buffers) instead of growing fresh on this function's stack frame every
-// call. Not reentrant as written: two calls sharing one freq_domain_scratch buffer from
-// two contexts (two RTOS tasks, an ISR and a task) will corrupt each other's in-flight
-// symbol; give each concurrent caller its own scratch buffer if that's a real possibility,
-// the same reentrancy tradeoff Chapter 4's ping-pong DMA state carries.
+// freq_domain_scratch is supplied by the caller, not a local array, so its
+// OFDM_MAX_SUBCARRIERS * 8 bytes = 16 KB lives where the caller chooses (typically a
+// static buffer declared once, as Chapter 4's Lab 0 does for its FFT buffers) instead of
+// on this function's stack. Not reentrant: two contexts (two RTOS tasks, or an ISR and a
+// task) that share one scratch buffer corrupt each other's symbol, so give each
+// concurrent caller its own buffer.
 void ofdm_modulate_symbol(uint8_t *bits, int num_subcarriers,
                             complex_t *freq_domain_scratch, complex_t *time_domain_out) {
     for (int k = 0; k < num_subcarriers; k++) {

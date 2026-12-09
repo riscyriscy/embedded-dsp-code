@@ -11,7 +11,7 @@ The material behind Appendix A and the Chapter 12 shift example of The Embedded 
 
     make bench    # -> bench.txt
     make shift    # -> shift_check.txt
-    make tests    # the seven tests of ../tests on the Cortex-M4F model -> tests_m4.txt
+    make tests    # the eight tests of ../tests on the Cortex-M4F model -> tests_m4.txt
 
 Tools used for the committed output: arm-none-eabi-gcc 13.2.1 20231009 (Arm GNU Toolchain 13.2.rel1, newlib), QEMU 8.2.2.
 

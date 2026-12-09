@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 5: Fixed-Point Design Workflow / A fixed-point biquad: the problem with Q1.15 coefficients
- * Listing 25 of 119 (index 24, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 25 of 122 (index 24, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_biquad_q15.h src/hb_biquad_q15.c tests/shims/hbA_biquad_q15_trunc.h | Checked by: tests/test_A_biquad_q15.c (33 checks): quantised coefficients and golden impulse response; vs double DF1; level-dependent error of the 1 + a1 + a2 term
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), q2_14_mul_round and biquad_process_q15 are replaced by a comment that points to Field Manual listing fm-012. The text below is the full listing, kept so the compiled module still matches it.

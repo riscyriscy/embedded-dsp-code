@@ -17,5 +17,5 @@ int32_t timing_interpolate_linear(int32_t sample_a, int32_t sample_b, int32_t mu
 
 int32_t timing_loop_update(timing_loop_t *l, int32_t error) {
     l->integrator += (l->ki * error) >> 16;
-    return ((l->kp * error) >> 16) + l->integrator;   // adjustment added to t->mu
+    return ((l->kp * error) >> 16) + l->integrator;   // adjustment to mu; the caller applies it
 }

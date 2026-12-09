@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 9: Modulation / Demodulation and I/Q Signals / 2. Getting from a real signal to I/Q: the quadrature mixer
- * Listing 49 of 119 (index 48, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 49 of 122 (index 48, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_nco.h src/hb_nco.c | Checked by: nco_phase_inc_for_freq tested vs double (tests/test_B_nco.c); the empty const-table stub (redefines cos_table/sin_table) is not built; its stated rounding rule matches HB[47]
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), nco_phase_inc_for_freq is replaced by a comment that points to Field Manual listing fm-025. The text below is the full listing, kept so the compiled module still matches it.

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 12: Loop-Filter Tuning for Costas and Gardner Loops / Pull-in range versus pull-in time
- * Listing 81 of 119 (index 80, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 81 of 122 (index 80, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_coarse_freq.h src/hb_coarse_freq.c | Checked by: tests/test_C_ch9_coarse.c: sign and range of the estimate, periodic-preamble condition
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

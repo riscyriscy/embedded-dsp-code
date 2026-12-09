@@ -1,0 +1,7 @@
+Embedded DSP Handbook, Chapter 22: Test and Validation Methodology / Capturing real signals: a low-cost SDR and an averaged spectrum
+Listing 122 of 122 (index 121, added in December 2026; in book order it follows index 120), exactly as it appears in the book.
+Status: not-code | Built as: (program output) | Checked by: output of tools/psd_welch.py on tools/make_test_capture.py's capture (numpy 2.5.3, scipy 1.18.1)
+MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
+---
+199 segments, RBW 879 Hz
+peak at +199.8 kHz from the tuned frequency, 53.2 dB above the median floor

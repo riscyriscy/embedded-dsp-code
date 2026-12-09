@@ -29,8 +29,8 @@ clean:
 .PHONY: check-generated
 check-generated:
 	@d=$$(mktemp -d); abs=$$(pwd); \
-	for t in design_filter design_nco_table design_rrc; do (cd $$d && python3 $$abs/tools/$$t.py) || exit 1; done; \
-	for h in coeffs nco_table rrc_coeffs; do diff -u include/generated/$$h.h $$d/$$h.h || { echo "MISMATCH: $$h.h"; exit 1; }; done; \
+	for t in design_filter design_nco_table design_rrc design_decim; do (cd $$d && python3 $$abs/tools/$$t.py) || exit 1; done; \
+	for h in coeffs nco_table rrc_coeffs decim_coeffs; do diff -u include/generated/$$h.h $$d/$$h.h || { echo "MISMATCH: $$h.h"; exit 1; }; done; \
 	echo "generated headers match tools/*.py output"; rm -rf $$d
 
 # Same tests under AddressSanitizer + UBSan (shift-base included).

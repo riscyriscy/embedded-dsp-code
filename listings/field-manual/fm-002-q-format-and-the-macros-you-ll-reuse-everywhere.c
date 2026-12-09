@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 1: Sampling, Q-Format, and DMA / Q-format and the macros you'll reuse everywhere
- * Listing 3 of 61 (index 2, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 3 of 64 (index 2, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_qformat.h | Checked by: tests/test_filters.c (test_fir_golden_and_qformat)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

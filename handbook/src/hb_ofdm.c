@@ -31,15 +31,12 @@ void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n) {
     }
 }
 
-// freq_domain_scratch is CALLER-supplied, not a local array: the same OFDM_MAX_SUBCARRIERS
-// * 8 bytes = 16 KB that ifft() above used to hide in a local array, just moved to wherever
-// the caller actually wants that storage duration to live (typically a static or BSS
-// buffer declared once, the same pattern Chapter 4's Lab 0 already uses for its own
-// persistent FFT buffers) instead of growing fresh on this function's stack frame every
-// call. Not reentrant as written: two calls sharing one freq_domain_scratch buffer from
-// two contexts (two RTOS tasks, an ISR and a task) will corrupt each other's in-flight
-// symbol; give each concurrent caller its own scratch buffer if that's a real possibility,
-// the same reentrancy tradeoff Chapter 4's ping-pong DMA state carries.
+// freq_domain_scratch is supplied by the caller, not a local array, so its
+// OFDM_MAX_SUBCARRIERS * 8 bytes = 16 KB lives where the caller chooses (typically a
+// static buffer declared once, as Chapter 4's Lab 0 does for its FFT buffers) instead of
+// on this function's stack. Not reentrant: two contexts (two RTOS tasks, or an ISR and a
+// task) that share one scratch buffer corrupt each other's symbol, so give each
+// concurrent caller its own buffer.
 void ofdm_modulate_symbol(uint8_t *bits, int num_subcarriers,
                             complex_t *freq_domain_scratch, complex_t *time_domain_out) {
     for (int k = 0; k < num_subcarriers; k++) {
@@ -172,17 +169,24 @@ void ofdm_clip_papr(complex_t *time_domain, int n, float clip_ceiling) {
     }
 }
 
-// Raised-cosine windowing applied to the edges of an OFDM symbol (post-IFFT, post-CP),
-// tapering the first and last window_len samples smoothly instead of leaving hard edges.
-// The tapered region typically overlaps into the cyclic prefix of the adjacent symbol
-// rather than adding extra samples, so throughput isn't reduced to apply this.
-void ofdm_apply_window(complex_t *symbol_with_cp, int total_len, int window_len) {
+// Raised-cosine edge taper for one OFDM symbol. sym holds cp_len + n + window_len
+// samples: the cyclic prefix, the n samples the receiver's FFT takes, and room for a
+// cyclic suffix. The suffix repeats the first window_len samples after the prefix. Only
+// the head of the prefix (rising) and the suffix (falling) are tapered, so the n FFT
+// samples are untouched. The transmitter adds each symbol's suffix onto the head of the
+// next symbol's prefix, so the taper adds no samples on air. Needs window_len <= cp_len.
+void ofdm_apply_window(complex_t *sym, int n, int cp_len, int window_len) {
     for (int i = 0; i < window_len; i++) {
-        float taper = 0.5f * (1.0f - cosf(3.14159265f * i / window_len));  // 0 -> 1 raised-cosine ramp
-        symbol_with_cp[i].re *= taper;
-        symbol_with_cp[i].im *= taper;
-        int tail = total_len - 1 - i;
-        symbol_with_cp[tail].re *= taper;
-        symbol_with_cp[tail].im *= taper;
+        sym[cp_len + n + i] = sym[cp_len + i];                 // cyclic suffix
+    }
+    for (int i = 0; i < window_len; i++) {
+        // Sampled at (i + 0.5) / window_len so that the falling edge of one symbol and
+        // the rising edge of the next sum to exactly 1 where they overlap.
+        float ramp = 0.5f * (1.0f - cosf(3.14159265f * (i + 0.5f) / window_len));
+        sym[i].re *= ramp;                                     // rising edge
+        sym[i].im *= ramp;
+        int t = cp_len + n + window_len - 1 - i;               // falling edge
+        sym[t].re *= ramp;
+        sym[t].im *= ramp;
     }
 }

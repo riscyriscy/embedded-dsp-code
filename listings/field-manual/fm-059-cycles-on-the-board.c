@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Appendix A: Reference Board and Stage Costs / Cycles on the board
- * Listing 60 of 61 (index 59, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 60 of 64 (index 59, counting from 0 in book order), exactly as it appears in the book.
  * Status: reference-only | Built as: (not built) | Checked by: CMSIS core register names; needs a board. bench/bench.c with BENCH_DWT does the same with raw register addresses
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

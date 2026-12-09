@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 14: Spread Spectrum: DSSS and FHSS / Acquisition: search, then track
- * Listing 93 of 119 (index 92, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 93 of 122 (index 92, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_dsss.c include/hb_dsss.h | Checked by: tests/test_D_dsss.c: early-late error vs closed form from the code autocorrelation for delays -2..+2 samples, sign convention; N-D2 (array convention ambiguity)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / The practical cost: peak-to-average power ratio (PAPR)
- * Listing 89 of 119 (index 88, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 89 of 122 (index 88, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h | Checked by: tests/test_D_ofdm.c: all-in-phase PAPR = N (18.06 dB, prose 18.1), clipping bound/phase/untouched samples, PAPR 7.20->3.92 dB, in-band EVM 10.7%
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

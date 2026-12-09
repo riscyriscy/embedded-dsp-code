@@ -1,8 +1,9 @@
 /*
  * Embedded DSP Handbook, Chapter 22: Test and Validation Methodology / One complete loopback chain, wired end to end
- * Listing 119 of 119 (index 118, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 119 of 122 (index 118, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: tests/shims/hb_E_init.inc | Checked by: tests/test_E_chain.c includes this block verbatim inside a function and drives the receiver with it
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
+ * In the book (December 2026) this listing is no longer printed: Chapter 22 describes the redesigned 4 samples/symbol receiver that the Field Manual prints in its Chapter 10 (fm-052, fm-053). The text below is the former 2 samples/symbol design, kept so the compiled module still matches it.
  */
 // The chain's constants. Only tx_waveform[], tx_dibit_stream[] and
 // NUM_LOOPBACK_SAMPLES come from the bench (generated, not listed here).

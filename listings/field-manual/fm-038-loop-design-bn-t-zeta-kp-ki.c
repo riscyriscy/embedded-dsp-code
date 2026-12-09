@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 6: Loop Tuning and Bring-Up / Loop design: Bn*T, zeta, Kp, Ki
- * Listing 39 of 61 (index 38, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 39 of 64 (index 38, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_loops.h src/fm_loops.c | Checked by: tests/test_nco_qpsk.c
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -14,5 +14,5 @@ uint32_t ppm_to_phase_inc_offset(float f_c, float ppm, float f_s) {
 }
 
 // Applied once at bring-up, against this chain's own carrier/IF (Chapter 10) - not the 915 MHz RF
-// figure above, which would alias at this NCO's 19.2 kHz sample rate if passed in directly:
-nco.phase_inc = nco.base_inc + ppm_to_phase_inc_offset(carrier_hz, 40.0f, 19200.0f);
+// figure above, which would alias at this NCO's 38.4 kHz sample rate if passed in directly:
+nco.phase_inc = nco.base_inc + ppm_to_phase_inc_offset(carrier_hz, 40.0f, 38400.0f);

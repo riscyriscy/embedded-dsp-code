@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 12: Loop-Filter Tuning for Costas and Gardner Loops / Differential PSK: sidestepping the ambiguity instead of detecting it
- * Listing 83 of 119 (index 82, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 83 of 122 (index 82, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_dqpsk.h src/hb_dqpsk.c | Checked by: tests/test_C_ch9_dqpsk.c (vs nearest-of-four in double, rotation immunity, cycle-slip cost)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

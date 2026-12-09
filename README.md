@@ -15,8 +15,8 @@ and independent references where that is possible. Nothing needs hardware.
 ```
 git clone https://github.com/riscyriscy/embedded-dsp-code
 cd embedded-dsp-code
-make -C field-manual test     # 7 test programs
-make -C handbook test         # 49 test programs
+make -C field-manual test     # 8 test programs
+make -C handbook test         # 50 test programs
 make -C field-manual/bench    # optional: stage costs on a Cortex-M4F model; needs arm-none-eabi-gcc and qemu-system-arm
 ```
 
@@ -38,7 +38,7 @@ Needs a C11 compiler and `make`. `make check-generated` (coefficient tables rege
 | reference-only | Vendor HAL, CMSIS or AT-command material: archived, not built |
 | not-code | Formula, worksheet, procedure, or a Python design tool |
 
-Counts: Field Manual, 61 listings (35 tested, 1 compiled, 23 not-code, 2 reference-only). Handbook, 119 listings (79 tested, 1 compiled, 5 syntax-only, 8 reference-only, 26 not-code).
+Counts: Field Manual, 64 listings (37 tested, 1 compiled, 24 not-code, 2 reference-only). Handbook, 122 listings (80 tested, 1 compiled, 5 syntax-only, 8 reference-only, 28 not-code).
 "Tested" means passed on a host with the tests in this repository; it does not mean validated on hardware or against a real over-the-air signal.
 
 ## What the tests show, and what they do not

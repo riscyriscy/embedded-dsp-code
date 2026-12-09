@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 1: Sampling and Quantization / 2. Quantization and fixed point
- * Listing 2 of 119 (index 1, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 2 of 122 (index 1, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_qformat.h | Checked by: tests/test_A_qformat.c (29 checks): FLOAT_TO_Q15 clamps/rounding, q15_mul_trunc vs floor(), saturating adds
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), q15_mul_trunc, q15_wide_add_sat and q15_add_sat are replaced by a comment that points to Field Manual listing fm-002. The text below is the full listing, kept so the compiled module still matches it.

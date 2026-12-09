@@ -1,5 +1,5 @@
 Embedded DSP Field Manual, Chapter 7: RF Numbers You Must Type / A noise budget worksheet: from ADC bits to decision SNR
-Listing 44 of 61 (index 43, counting from 0 in book order), exactly as it appears in the book.
+Listing 44 of 64 (index 43, counting from 0 in book order), exactly as it appears in the book.
 Status: not-code | Built as: (worksheet) | Checked by: noise budget worksheet in a code block
 MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 ---
@@ -17,7 +17,7 @@ as POWER, not dB (1/SNR_total = sum of 1/SNR_i, linear ratios):
 Stage 3 - Matched filter / RRC processing gain: ~10*log10(sps) dB, coherent signal sum
 vs. incoherent noise sum. This also converts the running number to a SYMBOL-rate SNR
 (~Es/N0), not bit-rate. sps = 8 here (illustrative production chain, NOT Chapter 10's
-2 sps loopback - that chain would show +3.0 dB at this stage, not +9.0 dB):
+4 sps loopback - that chain would show +6.0 dB at this stage, not +9.0 dB):
   sps = 8 -> +9.0 dB -> 77.0 dB
 
 Stage 4 - Equalizer residual: steady-state excess MSE, typically the worst single
