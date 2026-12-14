@@ -42,6 +42,7 @@ void lms_filter(lms_equalizer_t *eq, int32_t input_i, int32_t input_q,
         acc_i += (int64_t)eq->weights_i[k] * eq->history_i[k] - (int64_t)eq->weights_q[k] * eq->history_q[k];
         acc_q += (int64_t)eq->weights_i[k] * eq->history_q[k] + (int64_t)eq->weights_q[k] * eq->history_i[k];
     }
+    // out_i and out_q are wide int32_t values: saturate them if they are stored in an int16_t.
     *out_i = (int32_t)(acc_i >> 15);
     *out_q = (int32_t)(acc_q >> 15);
 }

@@ -30,5 +30,6 @@ int32_t timing_interpolate_farrow_cubic_q15(int32_t x_m1, int32_t x_0, int32_t x
     const int16_t *w = farrow_weights_q15[step];
     int64_t acc = (int64_t)x_m1 * w[0] + (int64_t)x_0 * w[1]
                 + (int64_t)x_1 * w[2] + (int64_t)x_2 * w[3];
+    // A wide int32_t result: saturate it if it is stored in an int16_t.
     return (int32_t)(acc >> 15);
 }

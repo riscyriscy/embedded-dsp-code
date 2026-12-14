@@ -56,6 +56,8 @@ static int cic_growth_bits(int N, int M) {
 // Same as cic_decimate_stage above, with the missing rescale step added: after the comb
 // stages produce a decimated sample, round and shift it back down by growth_bits before
 // handing it to the caller, instead of returning the still-M^N-scaled raw value.
+// The result is back on the input's scale, so it stays inside the input's range and needs
+// no saturation.
 bool cic_decimate_stage_scaled(cic_integrator_t integ[3], cic_comb_t comb[3], int32_t input,
                                  int decim_counter, int M, int32_t *output) {
     int64_t raw;
