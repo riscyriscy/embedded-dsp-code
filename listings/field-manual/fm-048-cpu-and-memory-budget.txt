@@ -9,9 +9,7 @@ sample_rate = 9600 * 2 = 19200 Hz                           // the matched filte
 halfband_cost = 19 taps * 3 cycles/tap * 2 rails = 114 cycles/sample, at the ADC rate
 halfband_cycles_per_second = 38400 * 114 = 4,377,600
 
-matched_filter_cost = 19 taps * 3 cycles/tap * 2 rails (I, Q) = 114 cycles/sample   // this book's own
-                                                                                      // ~3 cycles/tap
-                                                                                      // float-FIR figure
+matched_filter_cost = 19 taps * 3 cycles/tap * 2 rails (I, Q) = 114 cycles/sample   // same float-FIR figure as the halfband
 filter_cycles_per_second = 19200 * 114 = 2,188,800
 
 loop_and_decision_cost = timing_loop_update_cost + carrier_loop_update_cost + decision_cost
