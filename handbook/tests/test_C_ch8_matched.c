@@ -31,7 +31,7 @@ int main(void) {
     int16_t taps[FIR_TAPS]; double tapd[FIR_TAPS], norm = 0;
     for (int i = 0; i < FIR_TAPS; i++) { tapd[i] = rrc((i - (FIR_TAPS - 1) / 2) / (double)SPS); norm += tapd[i] * tapd[i]; }
     for (int i = 0; i < FIR_TAPS; i++) { tapd[i] /= sqrt(norm); taps[i] = (int16_t)lrint(tapd[i] * 32768.0 * 0.999); }   /* unit-energy taps, Q15 */
-    /* what the Q15 taps actually are, in double (the reference filters use these exact values) */
+    /* what the Q15 taps are, in double (the reference filters use these exact values) */
     double hq[FIR_TAPS]; for (int i = 0; i < FIR_TAPS; i++) hq[i] = taps[i] / 32768.0;
 
     fir_q15_t rrc_filter_i, rrc_filter_q;

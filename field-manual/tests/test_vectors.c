@@ -1,4 +1,4 @@
-/* The book's own golden-vector program (Field Manual, Chapter 12, "How to actually run these,
+/* The book's own golden-vector program (Field Manual, Chapter 12, "Running these without a project template,
  * with no project template") with the host-build changes marked, plus the extra rows its comments mention:
  * the 19-tap RRC array, and a Goertzel N=8 check against an independent double-precision DFT. */
 #include <stdint.h>

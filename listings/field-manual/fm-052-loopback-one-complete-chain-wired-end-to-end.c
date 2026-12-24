@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 10: Testing the Chain / Loopback: one complete chain, wired end to end
- * Listing 53 of 64 (index 52, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 53 of 69 (index 52, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_loopback.h src/fm_loopback.c | Checked by: tests/test_chain.c (4 sps fixture: fractional timing offsets, -45 to +60 Hz, 200 ppm clock offset; 0 bit errors after acquisition over 2000 symbols; timing-loop-off control)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -55,7 +55,8 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
 }
 
 // One ADC sample at 4 samples/symbol (fs = 38.4 kHz, carrier at fs/4).
-void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample, uint8_t tx_data_dibit) {
+void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample,
+                                  uint8_t tx_data_dibit) {
     // Apply the current gain first, then let the AGC measure what came out:
     // its feedback loop closes on the OUTPUT power (Q30, at most 1 << 30).
     int32_t agc_sample = agc_apply(raw_sample, rx->agc.gain_q15);
@@ -72,8 +73,10 @@ void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample, ui
     rx->decim_phase ^= 1;
     if (rx->decim_phase) return;
 
-    rx->y_i[0] = rx->y_i[1];  rx->y_i[1] = rx->y_i[2];  rx->y_i[2] = fir_process_q15(&rx->rrc_i, di);
-    rx->y_q[0] = rx->y_q[1];  rx->y_q[1] = rx->y_q[2];  rx->y_q[2] = fir_process_q15(&rx->rrc_q, dq);
+    rx->y_i[0] = rx->y_i[1];  rx->y_i[1] = rx->y_i[2];
+    rx->y_i[2] = fir_process_q15(&rx->rrc_i, di);
+    rx->y_q[0] = rx->y_q[1];  rx->y_q[1] = rx->y_q[2];
+    rx->y_q[2] = fir_process_q15(&rx->rrc_q, dq);
 
     if (++rx->strobe_count >= 2) {   // a decision every 2 samples, give or take a timing slip
         rx->strobe_count = 0;

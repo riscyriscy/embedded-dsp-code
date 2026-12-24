@@ -136,12 +136,12 @@ int main(void) {
           CHECK(ok && checked > 0, "integrator wrap-around is cancelled by the combs (M=%d, %d outputs checked)", M, checked);
       } }
 
-    /* ---- PDM front end (HB[44]): output is Q15 PCM, +-32768 at full density ---- */
+    /* ---- PDM front end (HB[44]): output is Q15 PCM, Q15 limits at full density ---- */
     CHECK(pdm_bit_to_pm1(1) == 1 && pdm_bit_to_pm1(0) == -1, "PDM bit -> +-1");
     { const int M = 64; int32_t o = 0, y = 0; bool ready;
       /* all ones: raw output M^3 = 262144, rescaled to Q15 full scale 32768 */
       cic_decimator_t d = { 0 }; for (int i = 0; i < M * 6; i++) { pdm_cic_feed_bit(&d, 1, M, &ready, &o); if (ready) y = o; }
-      CHECK(y == 32768, "all-ones PDM stream -> +32768 (Q15 full scale), got %d", y);
+      CHECK(y == 32767, "all-ones PDM stream -> +32767 (Q15 maximum), got %d", y);
       cic_decimator_t d0 = { 0 }; for (int i = 0; i < M * 6; i++) { pdm_cic_feed_bit(&d0, 0, M, &ready, &o); if (ready) y = o; }
       CHECK(y == -32768, "all-zeros PDM stream -> -32768, got %d", y);
       /* 75 % density, period-4 pattern: mean pulse = +0.5 -> half of full scale exactly (M is a multiple of the period) */

@@ -1,6 +1,6 @@
 /*
- * Embedded DSP Field Manual, Chapter 5: I/Q and the Demod Chain / AGC: as code, not a footnote
- * Listing 29 of 64 (index 28, counting from 0 in book order), exactly as it appears in the book.
+ * Embedded DSP Field Manual, Chapter 5: I/Q and the Demod Chain / AGC in code
+ * Listing 29 of 69 (index 28, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_agc.h src/fm_agc.c | Checked by: tests/test_nco_qpsk.c (step units); closed loop: tests/test_chain.c
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -22,7 +22,7 @@ int32_t agc_update(agc_t *a, int32_t measured_power) {
     int32_t shift = (error < 0) ? a->attack_shift : a->release_shift;
     // Shift the MAGNITUDE and reapply sign - shifting a negative error directly floors
     // toward -infinity, so a tiny negative error never rounds to a 0 update while an
-    // equally tiny positive one does, and the loop never actually settles.
+    // equally tiny positive one does, and the loop never settles.
     int32_t magnitude = (error < 0) ? -error : error;
     int32_t delta = (magnitude >> 15) >> shift;
     a->gain_q15 += (error < 0) ? -delta : delta;

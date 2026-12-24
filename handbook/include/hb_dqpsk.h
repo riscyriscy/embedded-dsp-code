@@ -12,5 +12,6 @@ typedef struct { int32_t prev_phase_q31; } dqpsk_decoder_t;
 
 /* ---- function prototypes / shared state ---- */
 uint8_t dqpsk_decode_symbol(dqpsk_decoder_t *d, int32_t curr_phase_q31);
+uint8_t pi4_dqpsk_decode_symbol(dqpsk_decoder_t *d, int32_t curr_phase_q31);
 
 #endif /* HB_DQPSK_H */

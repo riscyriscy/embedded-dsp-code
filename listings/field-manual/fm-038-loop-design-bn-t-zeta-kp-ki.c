@@ -1,18 +1,22 @@
 /*
  * Embedded DSP Field Manual, Chapter 6: Loop Tuning and Bring-Up / Loop design: Bn*T, zeta, Kp, Ki
- * Listing 39 of 64 (index 38, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 39 of 69 (index 38, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_loops.h src/fm_loops.c | Checked by: tests/test_nco_qpsk.c
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
-// f_c: nominal carrier (Hz) - THIS chain's own carrier/IF, not the RF number an antenna sees.
-// ppm: total tolerance as a plain number (e.g. 40.0f for two 20 ppm crystals, not 40e-6f - the
-// 1e-6 conversion happens inside this function). f_s: sample rate (Hz), the same one f_c is defined at.
-// A coarse, one-time correction applied before Costas is enabled - not a replacement for it.
-uint32_t ppm_to_phase_inc_offset(float f_c, float ppm, float f_s) {
-    float freq_offset_hz = f_c * ppm * 1e-6f;
-    return nco_phase_inc_for_freq(freq_offset_hz, f_s);
+// Worst-case offset from crystal tolerance, in Hz. rf_hz is the frequency the crystals set
+// (915 MHz here), not an IF. ppm is the combined figure as a plain number (40.0f, not 40e-6f).
+float carrier_offset_hz(float rf_hz, float ppm) {
+    return rf_hz * ppm * 1e-6f;                    // 915 MHz, 40 ppm: 36.6 kHz
 }
 
-// Applied once at bring-up, against this chain's own carrier/IF (Chapter 10) - not the 915 MHz RF
-// figure above, which would alias at this NCO's 38.4 kHz sample rate if passed in directly:
-nco.phase_inc = nco.base_inc + ppm_to_phase_inc_offset(carrier_hz, 40.0f, 38400.0f);
+// Signed NCO step for a frequency trim, |offset_hz| < f_s / 2. A negative offset wraps correctly.
+uint32_t nco_trim_for_offset(float offset_hz, float f_s) {
+    return (uint32_t)(int32_t)((offset_hz / f_s) * 4294967296.0f);
+}
+
+// Coarse correction, before Costas is enabled. residual_hz is what remains after the radio's
+// synthesizer has been retuned, measured from the preamble. The trim goes into base_inc,
+// because costas_apply_correction() rebuilds phase_inc from base_inc on every symbol.
+nco.base_inc += nco_trim_for_offset(residual_hz, 38400.0f);
+nco.phase_inc = nco.base_inc;

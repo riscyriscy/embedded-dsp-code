@@ -9,7 +9,7 @@ int sample_count = 0;         // persists across calls - do not reset mid-stream
 int out_count = 0;
 
 for (int n = 0; n < num_input_samples; n++) {
-    int32_t decimated;
+    float decimated;
     if (decimate_naive(&f, adc_samples[n], DECIM_FACTOR, &sample_count, &decimated)) {
         output_buffer[out_count++] = decimated;   // one new sample every DECIM_FACTOR inputs
     }

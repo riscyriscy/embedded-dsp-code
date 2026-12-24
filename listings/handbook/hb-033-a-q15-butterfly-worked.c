@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 7: FFT Butterfly: What It Is / A Q15 butterfly, worked
- * Listing 34 of 122 (index 33, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 34 of 126 (index 33, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_fft_q15.h | Checked by: tests/test_B_fft_q15.c: sat/cmul/butterfly vs double complex; golden N=8 (4097 / 0,-1) reproduced via a harness driver; |z| <= 1 precondition
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -24,7 +24,7 @@ static inline void cmul_q15(int16_t ar, int16_t ai, int16_t br, int16_t bi,
 }
 
 // Q15 radix-2 butterfly: same X = A + W*B, Y = A - W*B as the float version, plus the
-// block-floating-point convention above - shift both outputs right by 1 (rounding, then
+// fixed per-stage scaling above - shift both outputs right by 1 (rounding, then
 // saturating) after every stage, trading a little SNR for a guarantee that the sums
 // cannot wrap. The guarantee covers the add/subtract; the product W*B is only accurate
 // while |B| (complex magnitude) is at most full scale, because cmul_q15 saturates.

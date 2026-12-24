@@ -96,13 +96,14 @@ int main(void) {
     MEASURE("fir_process_q15, 19 taps", "sample", sink = fir_process_q15(&fir, x15[n]));
     fir_init_q15(&fir, fir_coeffs_q15);
     MEASURE("fir_process_symmetric_q15, 19 taps", "sample", sink = fir_process_symmetric_q15(&fir, x15[n]));
-    biquad_q15_t bq; memset(&bq, 0, sizeof bq); design_notch_biquad(&bq, 1000.0f, 8000.0f, 5.0f);
+    biquad_q15_t bq; memset(&bq, 0, sizeof bq);   /* a 1 kHz, Q = 5 notch at 8 kHz as test coefficients */
+    bq.b0 = bq.b2 = FLOAT_TO_Q2_14(0.93396f); bq.b1 = bq.a1 = FLOAT_TO_Q2_14(-1.32082f); bq.a2 = FLOAT_TO_Q2_14(0.86793f);
     MEASURE("biquad_process_q15", "sample", sink = biquad_process_q15(&bq, x15[n]));
     nco_t nco = { 0 }; nco.base_inc = nco.phase_inc = nco_phase_inc_for_freq(1000.0f, 8000.0f);
     MEASURE("quadrature_mix and mixer_to_q15", "sample",
             int32_t i30; int32_t q30; quadrature_mix(&nco, x15[n], &i30, &q30);
             sink = mixer_to_q15(i30) + mixer_to_q15(q30));
-    cic_decimator_t cic; memset(&cic, 0, sizeof cic); int32_t cic_out;
+    cic_decimator_t cic; memset(&cic, 0, sizeof cic); int64_t cic_out;
     MEASURE("cic_decimator_process, M = 64", "sample", sink = cic_decimator_process(&cic, x32[n], 64, &cic_out));
     goertzel_t g; goertzel_init(&g, 32, 256);
     MEASURE("goertzel_process_sample (float)", "sample", goertzel_process_sample(&g, (float)x15[n] * (1.0f / 32768.0f)));
@@ -117,6 +118,8 @@ int main(void) {
     static int32_t pm[NUM_STATES]; static int32_t bm[NUM_STATES][2]; static uint8_t win[NUM_STATES];
     for (int s = 0; s < NUM_STATES; s++) { bm[s][0] = s & 7; bm[s][1] = 7 - (s & 7); }
     MEASURE("viterbi_acs_step, 64 states", "bit", viterbi_acs_step(pm, bm, win); sink = win[n & 63]);
+    static viterbi_t vd; viterbi_init(&vd);
+    MEASURE("viterbi_decode_step, 64 states", "bit", sink = viterbi_decode_step(&vd, (n & 127) - 64, 63 - (n & 127)));
     static qpsk_loopback_rx_t rx; loopback_reset(&rx, 9600.0f);
     MEASURE("qpsk_loopback_process_sample", "sample", qpsk_loopback_process_sample(&rx, x32[n], (uint8_t)(n & 3)));
     return 0;

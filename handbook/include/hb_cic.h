@@ -20,7 +20,7 @@ typedef struct { uint64_t accum; } cic_integrator_t;
 // One CIC comb stage (runs at the LOW sample rate, after decimation)
 typedef struct { uint64_t delay_reg; } cic_comb_t;
 
-// The calling convention this contract actually implies: the caller's own state struct
+// The calling convention this contract implies: the caller's own state struct
 // holds the counter and advances it every call, wrapping at M so it can never overflow
 // (only decim_counter % M is ever read).
 typedef struct {

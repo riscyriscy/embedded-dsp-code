@@ -1,39 +1,36 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / Per-subcarrier equalization and pilot subcarriers
- * Listing 88 of 122 (index 87, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 88 of 126 (index 87, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h | Checked by: tests/test_D_ofdm.c: exact for linear channel, == linear interpolation of true pilot gains, tail subcarriers covered
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
-#define PILOT_SPACING 8   // every 8th subcarrier is a pilot, the rest carry data
+// Channel gain at one pilot: received value divided by the known transmitted value.
+static complex_t pilot_gain(complex_t received, complex_t known) {
+    float mag_sq = known.re * known.re + known.im * known.im;
+    complex_t known_conj = { known.re, -known.im };
+    complex_t h = cmul(received, known_conj);
+    h.re /= mag_sq;
+    h.im /= mag_sq;
+    return h;
+}
 
-// Estimate channel gain at each pilot (received pilot symbol / known transmitted pilot value),
-// then linearly interpolate between pilots to estimate the channel at data subcarriers.
-// Subcarriers beyond the last pilot hold that pilot's estimate (nothing to interpolate to).
+// Walk the pilots from the lowest used frequency to the highest and interpolate linearly
+// between neighbors. Frequency index f lives in FFT bin (f + n) % n. The walk crosses the
+// empty DC carrier between the pilots at -2 and +2. Bins outside -used..used are not written.
 void estimate_channel_comb_pilots(const complex_t *received, const complex_t *known_pilots,
-                                    complex_t *channel_estimate, int num_subcarriers) {
-    // Step 1: direct measurement at each pilot subcarrier.
-    for (int k = 0; k < num_subcarriers; k += PILOT_SPACING) {
-        float mag_sq = known_pilots[k].re * known_pilots[k].re
-                     + known_pilots[k].im * known_pilots[k].im;
-        complex_t pilot_conj = { known_pilots[k].re, -known_pilots[k].im };
-        complex_t h = cmul(received[k], pilot_conj);
-        channel_estimate[k].re = h.re / mag_sq;
-        channel_estimate[k].im = h.im / mag_sq;
-    }
-    // Step 2: linear interpolation for the data subcarriers between each pair of pilots.
-    for (int k = 0; k < num_subcarriers - PILOT_SPACING; k += PILOT_SPACING) {
-        for (int j = 1; j < PILOT_SPACING; j++) {
+                                    complex_t *channel_estimate, int n) {
+    int used = OFDM_USED(n);
+    complex_t prev = { 0.0f, 0.0f };
+    for (int f = -used; f <= used; f += PILOT_SPACING) {
+        int k = (f + n) % n;
+        complex_t cur = pilot_gain(received[k], known_pilots[k]);
+        channel_estimate[k] = cur;
+        for (int j = 1; f > -used && j < PILOT_SPACING; j++) {
             float frac = (float)j / PILOT_SPACING;
-            channel_estimate[k + j].re = channel_estimate[k].re
-                + frac * (channel_estimate[k + PILOT_SPACING].re - channel_estimate[k].re);
-            channel_estimate[k + j].im = channel_estimate[k].im
-                + frac * (channel_estimate[k + PILOT_SPACING].im - channel_estimate[k].im);
+            int g = (f - PILOT_SPACING + j + n) % n;
+            channel_estimate[g].re = prev.re + frac * (cur.re - prev.re);
+            channel_estimate[g].im = prev.im + frac * (cur.im - prev.im);
         }
-    }
-    // Step 3: no pilot lies beyond the last one, so interpolation cannot reach the
-    // subcarriers after it; hold the last pilot's estimate flat across that tail.
-    int last_pilot = ((num_subcarriers - 1) / PILOT_SPACING) * PILOT_SPACING;
-    for (int k = last_pilot + 1; k < num_subcarriers; k++) {
-        channel_estimate[k] = channel_estimate[last_pilot];
+        prev = cur;
     }
 }

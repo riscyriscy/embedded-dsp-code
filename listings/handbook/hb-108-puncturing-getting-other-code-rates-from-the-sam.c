@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 21: Forward Error Correction (FEC) / Puncturing: getting other code rates from the same K=7 encoder
- * Listing 109 of 122 (index 108, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 109 of 126 (index 108, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_fec.c include/hb_fec.h | Checked by: tests/test_D_fec.c: pattern == 802.11 3/4 (A0 B0 A1 B2), counts, de-puncture symmetry and canary no-overread, 1333-byte prose arithmetic, rate-3/4 end-to-end decode
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -17,13 +17,13 @@ int puncture_bits(const uint8_t *encoded_bits, int num_bits, uint8_t *punctured_
             punctured_out[out_idx++] = encoded_bits[i];
         }
     }
-    return out_idx;  // number of bits actually transmitted
+    return out_idx;  // number of bits transmitted
 }
 
 // At the receiver, before Viterbi decoding: re-insert erasures (a neutral, zero-confidence
 // LLR) at every position the transmitter punctured, restoring the original rate-1/2 shape
 // the Viterbi decoder above expects. The decoder still works correctly on an erasure, an
-// LLR of exactly zero simply contributes no information to that position's branch metric.
+// LLR of exactly zero contributes no information to that position's branch metric.
 int depuncture_llrs(const int32_t *received_llrs, int num_received, int32_t *depunctured_out) {
     int in_idx = 0, out_idx = 0;
     while (in_idx < num_received) {
@@ -34,7 +34,8 @@ int depuncture_llrs(const int32_t *received_llrs, int num_received, int32_t *dep
                 // of received_llrs here is exactly the kind of one-off buffer overrun that's
                 // easy to miss in testing but real in production once a packet length doesn't
                 // land on a period boundary.
-                depunctured_out[out_idx++] = (in_idx < num_received) ? received_llrs[in_idx++] : 0;
+                depunctured_out[out_idx++] =
+                    (in_idx < num_received) ? received_llrs[in_idx++] : 0;
             } else {
                 depunctured_out[out_idx++] = 0;
             }

@@ -1,5 +1,5 @@
 Embedded DSP Handbook, Chapter 2: FIR and IIR Filters / FIR or IIR: where each one fits, and what each one costs
-Listing 11 of 122 (index 10, counting from 0 in book order), exactly as it appears in the book.
+Listing 11 of 126 (index 10, counting from 0 in book order), exactly as it appears in the book.
 Status: not-code | Built as: (output) | Checked by: printed results of tools/fir_vs_iir.py (needs numpy and scipy; not part of make test); reproduced exactly by running it
 MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 ---
@@ -12,4 +12,4 @@ Same spec scaled down to 100 / 150 Hz:
   14 fractional bits: pole radius 0.999451
     stopband 30.6 dB, passband ripple 24.4 dB
   12 fractional bits: pole radius 1.000000
-    stopband 60.2 dB, passband ripple nan dB
+    a pole is on the unit circle: no response to report

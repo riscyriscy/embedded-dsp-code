@@ -23,9 +23,16 @@
 // how big a caller-owned workspace below needs to be - see the not-on-the-stack note there.
 #define OFDM_MAX_SUBCARRIERS 2048
 
-#define PILOT_SPACING 8   // every 8th subcarrier is a pilot, the rest carry data
+#define OFDM_USED(n)  ((n) * 13 / 32)   // carriers -used..-1 and 1..used (26 of them at n = 64)
+#define PILOT_SPACING 4                 // divides 2 * used, so both band edges hold a pilot
+#define PILOT_VALUE   23170.0f          // the known symbol every pilot carrier sends
+#define H_MIN_SQ      1e-4f             // |H|^2 40 dB below a unity channel
+
+typedef enum { SC_NULL, SC_PILOT, SC_DATA } sc_type_t;
 
 /* ---- function prototypes / shared state ---- */
+sc_type_t ofdm_subcarrier_type(int k, int n);
+int ofdm_symbol_timing(const complex_t *rx, int search_len, int n, int cp_len);
 void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n);
 void ofdm_modulate_symbol(uint8_t *bits, int num_subcarriers, complex_t *freq_domain_scratch, complex_t *time_domain_out);
 void example_ofdm_tx_call(uint8_t *bits, int num_subcarriers, complex_t *time_domain_out);

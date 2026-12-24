@@ -9,6 +9,6 @@
 #include "hb_fir_float.h"   /* host build */
 
 /* ---- function prototypes / shared state ---- */
-bool decimate_naive(fir_filter_t *f, int16_t input, int decim_factor, int *sample_count, int32_t *output);
+bool decimate_naive(fir_filter_t *f, int16_t input, int decim_factor, int *sample_count, float *output);
 
 #endif /* HB_DECIMATE_H */

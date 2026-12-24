@@ -1,4 +1,4 @@
-/* Source: Embedded DSP Handbook, Chapter 11 (AGC: as code, not a footnote).
+/* Source: Embedded DSP Handbook, Chapter 11 (AGC in code).
  * agc_t, agc_update(), agc_apply().  MIT License. */
 #include "hb_agc.h"
 
@@ -17,7 +17,7 @@ int32_t agc_update(agc_t *a, int32_t measured_power) {
     // never rounds down to a 0 update - gain keeps decrementing by at least 1 every call even
     // after the loop has essentially converged, while an equally small positive error floors to
     // 0 and produces no update at all. Shifting the magnitude and reapplying the sign gives the
-    // same symmetric deadband on both sides, so the loop can actually settle.
+    // same symmetric deadband on both sides, so the loop can settle.
     int64_t magnitude = (error < 0) ? -error : error;
     // The error is a POWER (Q30 for Q15 samples) but the gain is Q15, so turn
     // it into a gain step first. Power goes as gain squared, so near the

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 3: DFT and FFT / The Goertzel algorithm and the sliding DFT: when you only need one bin
- * Listing 14 of 122 (index 13, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 14 of 126 (index 13, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_goertzel.h src/hb_goertzel.c | Checked by: tests/test_A_goertzel.c (29 checks): book N=8 example (4+0j), sign convention via sine, random blocks vs double DFT, DTMF table N=105, scalloping loss -3.46 dB measured vs -3.3 dB claimed
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), goertzel_process_sample, goertzel_result and goertzel_power are replaced by a comment that points to Field Manual listing fm-016. The text below is the full listing, kept so the compiled module still matches it.
@@ -40,7 +40,7 @@ void goertzel_result(const goertzel_t *g, float *real, float *imag) {
 // When only tone PRESENCE/power matters (DTMF detection, energy at a known
 // frequency), skip the final sin/cos multiply entirely and get power directly
 // from the resonator state - this is the form most embedded tone detectors
-// actually use, since it avoids two multiplies per detection, not just per sample:
+// use, since it avoids two multiplies per detection, not just per sample:
 static inline float goertzel_power(const goertzel_t *g) {
     return g->s1*g->s1 + g->s2*g->s2 - g->s1*g->s2*g->coeff;
 }

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 1: Sampling and Quantization / 2. Quantization and fixed point
- * Listing 2 of 122 (index 1, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 2 of 126 (index 1, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_qformat.h | Checked by: tests/test_A_qformat.c (29 checks): FLOAT_TO_Q15 clamps/rounding, q15_mul_trunc vs floor(), saturating adds
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), q15_mul_trunc, q15_wide_add_sat and q15_add_sat are replaced by a comment that points to Field Manual listing fm-002. The text below is the full listing, kept so the compiled module still matches it.
@@ -46,7 +46,7 @@ static inline int32_t q15_wide_add_sat(int32_t a, int32_t b) {
     return (int32_t)sum;
 }
 
-// The other saturating add most people actually mean by "Q15 saturating add": clamps to
+// The other saturating add most people mean by "Q15 saturating add": clamps to
 // Q15's own [-32768, 32767] range, for two values already meant to be final,
 // narrow Q15 numbers rather than wide accumulator state. Distinct from the
 // wide version above on purpose - picking the wrong one either clips

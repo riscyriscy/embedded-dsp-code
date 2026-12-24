@@ -25,7 +25,7 @@ static void make_input(int positive_only) { for (int n = 0; n < NIN; n++) xin[n]
 
 /* ---- HB[38] harness: supplies the names the snippet uses ---- */
 #define DECIM_FACTOR 4
-static int run_snippet(fir_filter_t f, const int16_t *adc_samples, int num_input_samples, int32_t *output_buffer) {
+static int run_snippet(fir_filter_t f, const int16_t *adc_samples, int num_input_samples, float *output_buffer) {
 #include "hb_decimate_callsite.inc"
     return out_count;
 }
@@ -35,30 +35,30 @@ int main(void) {
     for (int M = 1; M <= 8; M++) {
         make_proto(0); make_input(0);
         fir_filter_t f; fir_init(&f, hf);
-        int count = 0, nout = 0, ok = 1; int32_t out = 0x7EADBEEF;
+        int count = 0, nout = 0, ok = 1; float out = 12345.0f;
         for (int n = 0; n < NIN; n++) {
-            int32_t before = out;
+            float before = out;
             bool got = decimate_naive(&f, xin[n], M, &count, &out);
             double y = 0; for (int k = 0; k < FIR_TAPS; k++) if (n - k >= 0) y += (double)hf[k] * xin[n - k];
             bool want_kept = ((n + 1) % M) == 0;
             if (got != want_kept) ok = 0;
-            if (got) { nout++; if (out != (int32_t)y) { ok = 0; printf("  M=%d n=%d: got %d want %d\n", M, n, out, (int32_t)y); } }
+            if (got) { nout++; if (out != (float)y) { ok = 0; printf("  M=%d n=%d: got %g want %g\n", M, n, out, y); } }
             else if (out != before) { ok = 0; printf("  *output written on a 'false' call (n=%d)\n", n); }
         }
         CHECK(ok, "decimate_naive M=%d: kept samples and values", M);
         CHECK(nout == NIN / M, "decimate_naive M=%d: %d outputs, want %d", M, nout, NIN / M);
-        CHECK(count == NIN, "sample_count counts every input (%d)", count);
+        CHECK(count == NIN % M && count < M, "sample_count wraps at M (%d)", count);
     }
     /* the first kept output arrives on the M-th input, not the first (counter starts at 0, incremented before the test) */
-    { fir_filter_t f; fir_init(&f, hf); int c = 0; int32_t o = 0;
+    { fir_filter_t f; fir_init(&f, hf); int c = 0; float o = 0;
       CHECK(!decimate_naive(&f, 1, 3, &c, &o) && !decimate_naive(&f, 1, 3, &c, &o) && decimate_naive(&f, 1, 3, &c, &o), "M=3: false, false, true"); }
 
     /* ---- HB[38] snippet (syntax-only listing, exercised in a harness) ---- */
-    { make_proto(0); make_input(0); static int32_t outbuf[NIN]; fir_filter_t f; fir_init(&f, hf);
+    { make_proto(0); make_input(0); static float outbuf[NIN]; fir_filter_t f; fir_init(&f, hf);
       int n_out = run_snippet(f, xin, NIN, outbuf);
       CHECK(n_out == NIN / DECIM_FACTOR, "call-site snippet yields %d outputs, want %d", n_out, NIN / DECIM_FACTOR);
       int ok = 1;
-      for (int m = 0; m < n_out; m++) { int n = m * DECIM_FACTOR + DECIM_FACTOR - 1; double y = 0; for (int k = 0; k < FIR_TAPS; k++) if (n - k >= 0) y += (double)hf[k] * xin[n - k]; if (outbuf[m] != (int32_t)y) ok = 0; }
+      for (int m = 0; m < n_out; m++) { int n = m * DECIM_FACTOR + DECIM_FACTOR - 1; double y = 0; for (int k = 0; k < FIR_TAPS; k++) if (n - k >= 0) y += (double)hf[k] * xin[n - k]; if (outbuf[m] != (float)y) ok = 0; }
       CHECK(ok, "call-site snippet output equals the direct-convolution reference"); }
 
     /* ---- polyphase: structure ---- */
@@ -85,12 +85,12 @@ int main(void) {
     /* ---- "same output as the naive filter-then-drop" (the prose's claim), positive data so floor == truncation ---- */
     { make_proto(1); make_input(1);
       fir_filter_t f; fir_init(&f, hf); polyphase_decim_t p; polyphase_init(&p, hq);
-      int c = 0, got, ok = 1, nout = 0; int32_t o_naive = 0;
+      int c = 0, got, ok = 1, nout = 0; float o_naive = 0;
       for (int n = 0; n < NIN; n++) {
           bool kn = decimate_naive(&f, xin[n], POLY_M, &c, &o_naive);
           int32_t o_poly = polyphase_decimate(&p, xin[n], &got);
           if (kn != (bool)got) ok = 0;
-          if (kn) { nout++; if (o_naive != o_poly) { ok = 0; printf("  n=%d naive %d poly %d\n", n, o_naive, o_poly); } }
+          if (kn) { nout++; if ((int32_t)o_naive != o_poly) { ok = 0; printf("  n=%d naive %g poly %d\n", n, o_naive, o_poly); } }
       }
       CHECK(ok && nout == NIN / POLY_M, "polyphase output is identical to decimate_naive's (%d outputs)", nout); }
 

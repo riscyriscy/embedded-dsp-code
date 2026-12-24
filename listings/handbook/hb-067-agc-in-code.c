@@ -1,6 +1,6 @@
 /*
- * Embedded DSP Handbook, Chapter 11: Digital Demodulation In Depth / AGC: as code, not a footnote
- * Listing 68 of 122 (index 67, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Embedded DSP Handbook, Chapter 11: Digital Demodulation In Depth / AGC in code
+ * Listing 68 of 126 (index 67, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_agc.h src/hb_agc.c | Checked by: tests/test_C_ch8_agc.c: closed-loop settling to the attack/release balance point, step sizes, rails, clamp
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), agc_apply is replaced by a comment that points to Field Manual listing fm-028. The text below is the full listing, kept so the compiled module still matches it.
@@ -32,7 +32,7 @@ int32_t agc_update(agc_t *a, int32_t measured_power) {
     // never rounds down to a 0 update - gain keeps decrementing by at least 1 every call even
     // after the loop has essentially converged, while an equally small positive error floors to
     // 0 and produces no update at all. Shifting the magnitude and reapplying the sign gives the
-    // same symmetric deadband on both sides, so the loop can actually settle.
+    // same symmetric deadband on both sides, so the loop can settle.
     int64_t magnitude = (error < 0) ? -error : error;
     // The error is a POWER (Q30 for Q15 samples) but the gain is Q15, so turn
     // it into a gain step first. Power goes as gain squared, so near the

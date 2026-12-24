@@ -28,8 +28,9 @@ static inline int32_t pdm_bit_to_pm1(uint8_t bit) { return bit ? 1 : -1; }
 /* ---- function prototypes / shared state ---- */
 uint64_t cic_integrator_step(cic_integrator_t *s, uint64_t input);
 uint64_t cic_comb_step(cic_comb_t *s, uint64_t input);
-bool cic_decimate_stage(cic_integrator_t integ[3], cic_comb_t comb[3], int32_t input, uint32_t *decim_counter, int M, int32_t *output);
-bool cic_decimator_process(cic_decimator_t *d, int32_t input, int M, int32_t *output);
-void pdm_cic_feed_bit(cic_decimator_t *d, uint8_t pdm_bit, int M, bool *sample_ready, int32_t *pcm_out);
+bool cic_decimate_stage(cic_integrator_t integ[3], cic_comb_t comb[3], int32_t input, uint32_t *decim_counter, int M, int64_t *output);
+bool cic_decimator_process(cic_decimator_t *d, int32_t input, int M, int64_t *output);
+int16_t cic_output_q15(int64_t v, int full_scale_log2);
+void pdm_cic_feed_bit(cic_decimator_t *d, uint8_t pdm_bit, int M, bool *sample_ready, int64_t *pcm_out);
 
 #endif /* FM_CIC_H */

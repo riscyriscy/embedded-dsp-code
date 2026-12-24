@@ -45,7 +45,7 @@ bool cic_decimator_process(cic_decimator_t *d, int32_t input, int M, int64_t *ou
 // scale as the input. Exact only when M is itself a power of 2 (log2(M) lands on an integer);
 // for any other M this rounds UP to the next power of 2, so the shift removes MORE than the
 // true M^N gain - by close to a factor of 2 per stage in the worst case (M just above a
-// power-of-2 boundary), a real, fixed, predictable attenuation worth sizing for (or avoiding
+// power-of-2 boundary), a fixed, predictable attenuation to size for (or avoiding
 // outright by choosing a power-of-2 M), not a bug to go chase down later.
 static int cic_growth_bits(int N, int M) {
     int bits = 0;
@@ -80,8 +80,9 @@ bool cic_decimator_process_scaled(cic_decimator_t *d, int32_t input, int M, int3
 // above; a PDM front end just feeds it one +1/-1 pulse per PDM clock instead of a
 // multi-bit ADC sample, at whatever order and decimation ratio (M) the target sample
 // rate requires. A full-density stream gives a raw output of +-M^3, so the PCM sample is
-// rescaled to Q15 here: raw * 2^15 / 2^growth_bits, rounded (+-32768 at full density; use
-// a power-of-2 M >= 2). Rescaling to the +-1 input scale instead would leave only {-1, 0, 1}.
+// rescaled to Q15 here: raw * 2^15 / 2^growth_bits, rounded, and +full density clamped
+// from 32768 to the Q15 maximum 32767. Use a power-of-2 M >= 2. Rescaling to the +-1 input
+// scale instead would leave only {-1, 0, 1}.
 void pdm_cic_feed_bit(cic_decimator_t *d, uint8_t pdm_bit, int M, bool *sample_ready,
                        int32_t *pcm_out) {
     int32_t pulse = pdm_bit_to_pm1(pdm_bit);
@@ -89,6 +90,7 @@ void pdm_cic_feed_bit(cic_decimator_t *d, uint8_t pdm_bit, int M, bool *sample_r
     *sample_ready = cic_decimator_process(d, pulse, M, &raw);
     if (*sample_ready) {
         int gb = cic_growth_bits(3, M);
-        *pcm_out = (int32_t)((raw * 32768 + ((int64_t)1 << (gb - 1))) >> gb);
+        int64_t y = (raw * 32768 + ((int64_t)1 << (gb - 1))) >> gb;
+        *pcm_out = (int32_t)(y > 32767 ? 32767 : y);
     }
 }

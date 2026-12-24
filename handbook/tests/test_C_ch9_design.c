@@ -1,6 +1,6 @@
 /* Chapter 12: loop-filter design equations and the worked example (HB[77], HB[78], HB[79]).
  * HB[77]/[78] are formulas / worked arithmetic (not code): every number in them is re-derived here.  Independent checks:
- *   - the damping and noise bandwidth that the Kp/Ki ACTUALLY give: closed-loop poles of the linear loop the prose
+ *   - the damping and noise bandwidth that the Kp/Ki give: closed-loop poles of the linear loop the prose
  *     itself describes (freq += Ki*e; vco += freq + Kp*e; e = theta_in - vco) and its impulse-response noise bandwidth;
  *   - the prose's "78 symbols": the three-line recursion the prose spells out, run in double precision;
  *   - "the answer doesn't depend on the size of the offset": the same recursion at 1%, 0.1%, 0.01%;

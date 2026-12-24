@@ -1,4 +1,4 @@
-/* Source: Embedded DSP Handbook, Chapter 2 (section 2, IIR Filters; limit-cycle section; "Filters you actually ship").
+/* Source: Embedded DSP Handbook, Chapter 2 (section 2, IIR Filters; limit-cycle section; "Filters you ship").
  * Float biquad (DF2T), q15_mul_round, DC blocker, one-pole LPF, notch designer. */
 #ifndef HB_FILTERS_H
 #define HB_FILTERS_H
@@ -23,7 +23,7 @@ typedef struct { int32_t prev_x; int64_t y_q15; int32_t r_q15; } dc_blocker_t;
 // a wide holder, not the packed int16_t Q15 container Appendix D's "1.0 stored as 32768" bug
 // warns about; the same value would overflow if this field were ever narrowed to int16_t.
 // This is the same shape of filter the AGC and CIC-adjacent envelope estimators use elsewhere
-// in this book, worth naming explicitly since it's this common.
+// in this book, named here because it is this common.
 // The update floors, so a rising step stops up to about 1/alpha counts short
 // of its target (50 for alpha = 0.02, 1 for alpha = 0.8) while a falling step
 // lands exactly; for small alpha, keep extra fractional bits in the state as

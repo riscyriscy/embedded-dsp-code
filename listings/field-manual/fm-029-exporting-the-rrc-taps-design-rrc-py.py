@@ -1,5 +1,5 @@
 # Embedded DSP Field Manual, Chapter 5: I/Q and the Demod Chain / Exporting the RRC taps: design_rrc.py
-# Listing 30 of 64 (index 29, counting from 0 in book order), exactly as it appears in the book.
+# Listing 30 of 69 (index 29, counting from 0 in book order), exactly as it appears in the book.
 # Status: not-code | Built as: tools/design_rrc.py | Checked by: Python tool; regeneration checked by `make check-generated`
 # MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 # design_rrc.py - run once offline, whenever alpha or sps changes
@@ -17,7 +17,8 @@ def rrc_taps(alpha, sps, span_symbols):
                 (1 + 2 / np.pi) * np.sin(np.pi / (4 * alpha)) +
                 (1 - 2 / np.pi) * np.cos(np.pi / (4 * alpha)))
         else:
-            num = np.sin(np.pi * ti * (1 - alpha)) + 4 * alpha * ti * np.cos(np.pi * ti * (1 + alpha))
+            num = (np.sin(np.pi * ti * (1 - alpha))
+                   + 4 * alpha * ti * np.cos(np.pi * ti * (1 + alpha)))
             den = np.pi * ti * (1 - (4 * alpha * ti) ** 2)
             h[i] = num / den
     return h / np.sqrt(np.sum(h ** 2))              # unit energy - keeps the Q15 export below simple

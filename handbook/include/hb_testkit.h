@@ -36,6 +36,7 @@ typedef struct {
 /* ---- function prototypes / shared state ---- */
 void ber_test_bit(ber_counter_t *ber, uint8_t tx_bit, uint8_t rx_bit);
 double ber_current_rate(ber_counter_t *ber);
+int ber_find_delay(const uint8_t *tx, const uint8_t *rx, int window, int max_delay, int step);
 uint64_t required_bits_for_ber_confidence(double target_ber, uint32_t min_errors_wanted);
 void dump_iq_buffer_uart(int32_t *i_samples, int32_t *q_samples, int count);
 void dump_eye_diagram_uart(int32_t *waveform, int total_samples, int samples_per_symbol);

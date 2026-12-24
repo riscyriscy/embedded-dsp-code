@@ -2,4 +2,6 @@
 #ifndef SHIM_HAL_STUB_H
 #define SHIM_HAL_STUB_H
 typedef struct { int unused; } ADC_HandleTypeDef;
+static inline void __disable_irq(void) {}   /* CMSIS intrinsics on a target */
+static inline void __enable_irq(void) {}
 #endif

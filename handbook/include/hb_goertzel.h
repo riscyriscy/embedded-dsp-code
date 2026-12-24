@@ -25,7 +25,7 @@ static inline void goertzel_process_sample(goertzel_t *g, float x) {
 // When only tone PRESENCE/power matters (DTMF detection, energy at a known
 // frequency), skip the final sin/cos multiply entirely and get power directly
 // from the resonator state - this is the form most embedded tone detectors
-// actually use, since it avoids two multiplies per detection, not just per sample:
+// use, since it avoids two multiplies per detection, not just per sample:
 static inline float goertzel_power(const goertzel_t *g) {
     return g->s1*g->s1 + g->s2*g->s2 - g->s1*g->s2*g->coeff;
 }

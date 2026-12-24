@@ -13,7 +13,7 @@
 #endif
 #include "hb_filters.h"   /* dc_blocker_t, one_pole_lpf_t and their process functions (HB[8]) */
 
-#define LAB0_N 256   // one block, one FFT's worth; the DMA pattern above used 128 for its example
+#define LAB0_N 256   // one block, one FFT long; the DMA pattern above used 128 for its example
 
 static dc_blocker_t   lab0_dcb = { .r_q15 = 32604 };       // R = 0.995, Chapter 2's DC blocker
 static one_pole_lpf_t lab0_lpf = { .alpha_q15 = 25956 };   // -3 dB at ~2.7 kHz (fs = 8 kHz)

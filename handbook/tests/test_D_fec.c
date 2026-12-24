@@ -279,6 +279,20 @@ int main(void) {
         CHECK(steps_to_overflow < 60000, "overflow horizon %lld steps", steps_to_overflow);
     }
 
+    /* ===================== viterbi_init: a packet starts in state 0 ===================== */
+    {
+        lcg_state = 7u; make_message(); encode_with(conv_encode_bit); hard_llrs(g_c);
+        viterbi_init(&V); uint8_t win[MAX_TRACEBACK_DEPTH];
+        CHECK(V.depth == 0 && V.path_metric[0] == 0 && V.path_metric[1] == VITERBI_START_PENALTY && V.path_metric[NUM_STATES - 1] == VITERBI_START_PENALTY, "init favours state 0 only");
+        int errs = 0, counted = 0;
+        for (int t = 0; t < 300; t++) {
+            int32_t bm[NUM_STATES][2]; build_branch_metrics(bm, g_l0[t], g_l1[t]); viterbi_acs_step(&V, bm);
+            viterbi_traceback(&V, win);
+            if (t >= MAX_TRACEBACK_DEPTH - 1) { counted++; errs += win[0] != g_msg[t - (MAX_TRACEBACK_DEPTH - 1)]; }
+        }
+        CHECK(errs == 0 && counted == 300 - (MAX_TRACEBACK_DEPTH - 1), "from the first payload bit: %d errors in %d", errs, counted);
+    }
+
     /* ===================== soft-decision gain (prose: "typically gains about 2 dB") ===================== */
     {
         const int NB = 400000;

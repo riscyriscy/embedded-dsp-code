@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 8: Multirate DSP: Decimation, Interpolation, and CIC Filters / Bit growth: sizing the accumulator
- * Listing 44 of 122 (index 43, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 44 of 126 (index 43, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_cic.c include/hb_cic.h | Checked by: tests/test_B_cic.c (includes the .c for static cic_growth_bits): shift helper, over-removal bound, scaled output, DC levels -32768..32767
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -9,7 +9,7 @@
 // scale as the input. Exact only when M is itself a power of 2 (log2(M) lands on an integer);
 // for any other M this rounds UP to the next power of 2, so the shift removes MORE than the
 // true M^N gain - by close to a factor of 2 per stage in the worst case (M just above a
-// power-of-2 boundary), a real, fixed, predictable attenuation worth sizing for (or avoiding
+// power-of-2 boundary), a fixed, predictable attenuation to size for (or avoiding
 // outright by choosing a power-of-2 M), not a bug to go chase down later.
 static int cic_growth_bits(int N, int M) {
     int bits = 0;

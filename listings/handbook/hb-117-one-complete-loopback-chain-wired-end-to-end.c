@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 22: Test and Validation Methodology / One complete loopback chain, wired end to end
- * Listing 118 of 122 (index 117, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 118 of 126 (index 117, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_loopback.h src/hb_loopback.c | Checked by: tests/test_E_chain.c: 300 symbols at 2 sps with a 45 Hz offset: 0 bit errors from symbol 250 at +-45 Hz; AGC settles, Costas frequency within 15 Hz
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (December 2026) this listing is no longer printed: Chapter 22 describes the redesigned 4 samples/symbol receiver that the Field Manual prints in its Chapter 10 (fm-052, fm-053). The text below is the former 2 samples/symbol design, kept so the compiled module still matches it.
@@ -66,9 +66,9 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
 
 // Sample-rate stage: called once per incoming loopback sample (from radio_get_rx_sample()
 // above), at 2 samples/symbol. tx_dibit is only consulted on the second sample of each pair,
-// once a full symbol's worth of matched-filter history is ready.
+// once a full symbol of matched-filter history is ready.
 void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample, uint8_t tx_dibit) {
-    // Apply the current gain first, then let the AGC measure what actually
+    // Apply the current gain first, then let the AGC measure what
     // came out: its own output power, which closes the loop. The squared
     // sample is a crude instantaneous power estimate; agc_update's own
     // attack/release shifts do the actual smoothing, and because attack is

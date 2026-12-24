@@ -49,7 +49,7 @@ static inline int32_t q15_wide_add_sat(int32_t a, int32_t b) {
     return (int32_t)sum;
 }
 
-// The other saturating add most people actually mean by "Q15 saturating add": clamps to
+// The other saturating add most people mean by "Q15 saturating add": clamps to
 // Q15's own [-32768, 32767] range, for two values already meant to be final,
 // narrow Q15 numbers rather than wide accumulator state. Distinct from the
 // wide version above on purpose - picking the wrong one either clips

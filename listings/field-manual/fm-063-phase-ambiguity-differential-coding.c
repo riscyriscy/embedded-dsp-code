@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 6: Loop Tuning and Bring-Up / Phase ambiguity: differential coding
- * Listing 64 of 64 (index 63, added in December 2026; in book order it follows index 39), exactly as it appears in the book.
+ * Listing 64 of 69 (index 63, added in December 2026; in book order it follows index 39), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_diffq.h src/fm_diffq.c | Checked by: tests/test_diffq.c (printed vector, all four rotations, one error -> two data errors); tests/test_chain.c
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

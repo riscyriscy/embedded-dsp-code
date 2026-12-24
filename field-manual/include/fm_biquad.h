@@ -11,9 +11,9 @@
 
 // Q2.14 coeff x Q1.15 sample -> Q1.15-scaled product, ROUNDED not truncated: in a feedback
 // path, a one-directional truncation bias gets divided by (1 + a1 + a2), small by construction
-// for lowpass/bandpass, so even a 1-LSB bias becomes a real, measurable DC error. A truncating
-// version of this function, tested against the float reference on the a1=-1.9556 example above,
-// settles roughly 3% low in steady state.
+// for lowpass/bandpass, so even a 1-LSB bias becomes a real, measurable DC error. On the a1=-1.9556
+// example above, a truncating version of this function reads 0 for a 2000-count DC input and 23%
+// low for 8000. Rounding brings 8000 within 2.2%, but 2000 still reads 48% low (b0 is 4 counts).
 static inline int32_t q2_14_mul_round(int32_t coeff_q2_14, int32_t sample_q15) {
     int64_t product = (int64_t)coeff_q2_14 * sample_q15;
     return (int32_t)((product + (1 << (Q2_14_SHIFT - 1))) >> Q2_14_SHIFT);

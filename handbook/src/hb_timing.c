@@ -19,7 +19,7 @@ int32_t gardner_error(gardner_ted_t *t, int32_t mid, int32_t curr) {
     return (int32_t)(err >> 16);  // scale to your Q-format
 }
 
-// Linear interpolator: the piece that actually applies mu, producing a sample at
+// Linear interpolator: it applies mu, producing a sample at
 // fractional offset mu (Q15, 0..1) between two adjacent oversampled buffer entries.
 // A Farrow structure gives better accuracy at more multiplies; this is the minimum
 // version that closes the loop end to end. sample_a is the older sample.

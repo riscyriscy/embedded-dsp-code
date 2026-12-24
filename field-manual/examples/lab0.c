@@ -6,11 +6,12 @@
 #include <math.h>
 #include "arm_math.h"
 #include "fm_simple_filters.h"   /* dc_blocker_t, one_pole_lpf_t, and their process functions */
+#include "fm_adc.h"              /* adc_to_q15() */
 
 #define LAB0_N 256
 
 static dc_blocker_t   lab0_dcb = { .r_q15 = 32604 };       // R = 0.995, Chapter 2's DC blocker
-static one_pole_lpf_t lab0_lpf = { .alpha_q15 = 25956 };   // fc ~ 2 kHz at fs = 8 kHz
+static one_pole_lpf_t lab0_lpf = { .alpha_q15 = 25956 };   // -3 dB near 2.7 kHz at fs = 8 kHz
 static float lab0_window[LAB0_N];                          // Hann, computed once at init
 static float lab0_buf[LAB0_N];
 static float lab0_fft_out[LAB0_N];                          // CMSIS's packed real-FFT layout
@@ -23,10 +24,11 @@ void lab0_init(void) {
 }
 
 void process_block(const int16_t *block, int len) {
-    // block[] already holds Q15 samples here - adc_to_q15() ran in the ISR/DMA handoff above,
-    // the first of the two call sites that section names, not as a line inside this function.
+    // block[] holds raw ADC codes, as the DMA wrote them. Each one is converted to Q15
+    // before any other processing.
     for (int n = 0; n < len; n++) {
-        int32_t y = dc_blocker_process(&lab0_dcb, block[n]);
+        int16_t x = adc_to_q15((uint16_t)block[n]);
+        int32_t y = dc_blocker_process(&lab0_dcb, x);
         y = one_pole_lpf_process(&lab0_lpf, y);
         lab0_buf[n] = (float)y * lab0_window[n];   // no Q15_TO_FLOAT - see below
     }

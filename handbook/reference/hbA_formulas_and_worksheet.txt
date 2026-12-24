@@ -35,7 +35,7 @@ Stage 1 - ADC quantization floor (Chapter 1's 6.02n + 1.76 dB), then AGC backoff
   hasn't fully settled around. That backoff costs dB for dB against the ideal number
   above, since quantization noise power is fixed while signal power drops by whatever
   the backoff is; 74.0 dB is a ceiling this stage can't exceed, not what a real burst
-  actually delivers:
+  delivers:
   illustrative 6 dB of AGC backoff (a representative target, not a universal constant)
   -> usable SNR = 74.0 - 6.0 = 68.0 dB
 
@@ -65,7 +65,7 @@ Compare against the target IN THE SAME UNITS (Appendix C): uncoded QPSK needs ro
 worksheet's own Es/N0 terms is Eb/N0 + 10*log10(2) = 9.6 + 3.0 = 12.6 dB:
   margin = 27.0 - 12.6 = 14.4 dB
 
-==== HB[27]  Chapter 6: STM32 FMAC (Filter Math Accelerator) / Throughput: the number that actually matters for design
+==== HB[27]  Chapter 6: STM32 FMAC (Filter Math Accelerator) / Throughput: the number that matters for design
 max sample rate = Hclk / (2 x N)
 
 ==== HB[30]  Chapter 7: FFT Butterfly: What It Is / Butterfly arithmetic

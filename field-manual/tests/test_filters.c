@@ -111,23 +111,31 @@ static void test_simple_filters(void) {
     for (int n = 0; n < 200; n++) y = one_pole_lpf_process(&lp, 1000);
     CHECK(abs(y - 1000) <= 2, "one-pole LPF step: got %d", y);
 
-    /* 60 Hz notch at fs = 1 kHz, Q = 10: 60 Hz tone must drop by >= 20 dB, 120 Hz must pass. */
-    biquad_q15_t nb; design_notch_biquad(&nb, 60.0f, 1000.0f, 10.0f);
-    double p60 = 0, p120 = 0, pin = 0; biquad_q15_t n2 = nb;
-    for (int n = 0; n < 6000; n++) {
-        int16_t x = (int16_t)lrint(10000.0 * sin(2 * M_PI * 60.0 * n / 1000.0));
-        int16_t o = biquad_process_q15(&nb, x);
-        if (n >= 3000) { p60 += (double)o * o; pin += (double)x * x; }
-    }
-    for (int n = 0; n < 6000; n++) {
-        int16_t x = (int16_t)lrint(10000.0 * sin(2 * M_PI * 120.0 * n / 1000.0));
-        int16_t o = biquad_process_q15(&n2, x);
-        if (n >= 3000) p120 += (double)o * o;
-    }
-    double atten60 = 10 * log10(p60 / pin);
-    double gain120 = 10 * log10(p120 / pin);
-    CHECK(atten60 < -20.0, "notch: 60 Hz only attenuated %.1f dB", atten60);
-    CHECK(gain120 > -1.0, "notch: 120 Hz passband gain %.2f dB", gain120);
+    /* Notch: at 50 and 60 Hz, Q 10 and 30, fs 1 to 48 kHz, the mains tone drops by more than 35 dB
+     * (at 100 counts and at full scale) and the second harmonic stays within 0.05 dB. */
+    const float fss[] = { 1000.0f, 8000.0f, 16000.0f, 48000.0f }, f0s[] = { 50.0f, 60.0f }, qs[] = { 10.0f, 30.0f };
+    const double amps[] = { 100.0, 10000.0, 32767.0 };
+    for (int a = 0; a < 4; a++) for (int b = 0; b < 2; b++) for (int c = 0; c < 2; c++) for (int m = 0; m < 3; m++)
+        for (int h = 1; h <= 2; h++) {
+            notch_q30_t nt; design_notch_biquad(&nt, f0s[b], fss[a], qs[c]);
+            /* settle for 20 time constants of the notch, then measure 100 whole cycles */
+            long settle = (long)(20.0 * qs[c] * fss[a] / (3.14159265358979 * f0s[b]));
+            long len = (long)(100.0 * fss[a] / (h * f0s[b]) + 0.5);
+            double po = 0, pi = 0;
+            for (long n = 0; n < settle + len; n++) {
+                int16_t x = (int16_t)lrint(amps[m] * sin(2 * M_PI * h * f0s[b] * (double)n / fss[a]));
+                int16_t o = notch_process(&nt, x);
+                if (n >= settle) { po += (double)o * o; pi += (double)x * x; }
+            }
+            double db = 10 * log10((po + 1e-9) / pi);
+            if (h == 1) CHECK(db < -35.0, "notch %g Hz Q %g fs %g amp %g: only %.1f dB", f0s[b], qs[c], fss[a], amps[m], db);
+            else CHECK(fabs(db) < (amps[m] < 1000 ? 0.1 : 0.05), "notch %g Hz Q %g fs %g amp %g: 2nd harmonic %.3f dB", f0s[b], qs[c], fss[a], amps[m], db);
+        }
+    /* Limit cycles: with a = 0.95 and no input, rounding holds near 10 counts, toward-zero reaches 0. */
+    int32_t a95 = (int32_t)(0.95 * 32768), r = 2000, z = -2000;
+    for (int n = 0; n < 1000; n++) { r = q15_mul_round(a95, r); z = q15_mul_toward_zero(a95, z); }
+    CHECK(r >= 8 && r <= 11, "rounded one-pole deadband: %d", r);
+    CHECK(z == 0, "toward-zero one-pole must decay to 0: %d", z);
     CHECK(q15_mul_round(16384, 16384) == 8192, "q15_mul_round(0.5,0.5)");
     CHECK(q15_mul_round(-1, 16384) == 0 || q15_mul_round(-1, 16384) == -1, "q15_mul_round tiny negative");
 }
@@ -171,36 +179,37 @@ static void test_cic(void) {
         int M = Ms[mi], N = 40 * M; int32_t *x = malloc(N * sizeof *x); int64_t *ref = malloc((size_t)(N / M + 1) * sizeof *ref); int nref;
         for (int n = 0; n < N; n++) x[n] = (int32_t)((lcg_next() % (2u * amps[mi] + 1)) - (uint32_t)amps[mi]);
         cic_reference(x, N, M, ref, &nref);
-        cic_decimator_t d = { 0 }; int got = 0, bad = 0; int32_t out;
-        for (int n = 0; n < N; n++) if (cic_decimator_process(&d, x[n], M, &out)) { if (got >= nref || out != (int32_t)ref[got]) bad++; got++; }
+        cic_decimator_t d = { 0 }; int got = 0, bad = 0; int64_t out;
+        for (int n = 0; n < N; n++) if (cic_decimator_process(&d, x[n], M, &out)) { if (got >= nref || out != ref[got]) bad++; got++; }
         CHECK(got == nref && got == N / M, "CIC M=%d: %d outputs, want %d", M, got, nref);
         CHECK(bad == 0, "CIC M=%d: %d of %d outputs differ from the brute-force boxcar^3 reference", M, bad, got);
         free(x); free(ref);
     }
     /* DC gain M^3 and the bounded decimation counter. */
-    enum { M = 8 }; cic_decimator_t d = { 0 }; int32_t out = 0, last = 0;
+    enum { M = 8 }; cic_decimator_t d = { 0 }; int64_t out = 0, last = 0;
     for (int n = 0; n < 400; n++) if (cic_decimator_process(&d, 1000, M, &out)) last = out;
-    CHECK(last == 1000 * M * M * M, "CIC DC gain: got %d want %d (M^3 * input)", last, 1000 * M * M * M);
+    CHECK(last == 1000 * M * M * M, "CIC DC gain: got %lld want %d (M^3 * input)", (long long)last, 1000 * M * M * M);
     CHECK(d.decim_counter < (uint32_t)M, "decim_counter escaped [0,M): %u", d.decim_counter);
     /* The 34-bit claim: full-scale 16-bit input at M = 64 drives the 64-bit integrators past 2^31 but not the output
      * the book narrows to int32 only when it fits: check the integrator itself holds the exact value. */
-    cic_decimator_t big = { 0 }; int32_t o2;
+    cic_decimator_t big = { 0 }; int64_t o2;
     for (int n = 0; n < 64 * 8; n++) cic_decimator_process(&big, 32767, 64, &o2);
     CHECK(big.integ[2].accum > (uint64_t)INT32_MAX, "third integrator should exceed int32 range at M=64 full scale (34-bit claim); got %lld", (long long)big.integ[2].accum);
+    CHECK(o2 == (int64_t)32767 * 64 * 64 * 64, "full-scale output must not be narrowed: %lld", (long long)o2);
     /* A DC input that runs the first integrator past 2^32 (1000 * 5,120,000 = 5.12e9). Every integrator must hold the exact
      * running sum and every output must stay M^3 * input. A stage that narrowed its input to int32 left the 64-bit results
      * wrong from input sample 2112 at M = 64 (the int32 output hid it, because the error is a multiple of 2^32). */
     {
-        enum { MM = 64, AMP = 1000 }; const uint64_t n_in = 80000u * MM; cic_decimator_t w = { 0 }; int32_t o3 = 0; uint64_t wrong = 0;
+        enum { MM = 64, AMP = 1000 }; const uint64_t n_in = 80000u * MM; cic_decimator_t w = { 0 }; int64_t o3 = 0; uint64_t wrong = 0;
         for (uint64_t n = 1; n <= n_in; n++) if (cic_decimator_process(&w, AMP, MM, &o3) && n > 3u * MM && o3 != AMP * MM * MM * MM) wrong++;
         CHECK(wrong == 0, "CIC DC input past 2^32: %llu outputs differ from M^3 * input", (unsigned long long)wrong);
         CHECK(w.integ[0].accum == (uint64_t)AMP * n_in, "CIC integrator 1 holds %llu, want %llu", (unsigned long long)w.integ[0].accum, (unsigned long long)AMP * n_in);
         CHECK(w.integ[1].accum == (uint64_t)AMP * (n_in * (n_in + 1) / 2), "CIC integrator 2 holds %llu, want %llu", (unsigned long long)w.integ[1].accum, (unsigned long long)AMP * (n_in * (n_in + 1) / 2));
     }
     /* PDM: all-ones bitstream is a +1 DC input; alternating bits average to zero. */
-    cic_decimator_t p = { 0 }; bool rdy; int32_t pcm = 0, plast = 0;
+    cic_decimator_t p = { 0 }; bool rdy; int64_t pcm = 0, plast = 0;
     for (int n = 0; n < 400; n++) { pdm_cic_feed_bit(&p, 1, M, &rdy, &pcm); if (rdy) plast = pcm; }
-    CHECK(plast == M * M * M, "PDM all-ones -> %d, want %d", plast, M * M * M);
+    CHECK(plast == M * M * M, "PDM all-ones -> %lld, want %d", (long long)plast, M * M * M);
     cic_decimator_t q = { 0 }; int nz = 0;
     for (int n = 0; n < 800; n++) { pdm_cic_feed_bit(&q, n & 1, M, &rdy, &pcm); if (rdy && n > 100 && pcm != 0) nz++; }
     CHECK(nz == 0, "PDM 0101... must average to 0 after the transient (%d non-zero outputs)", nz);
@@ -224,7 +233,23 @@ static void test_interpolate(void) {
     }
 }
 
+/* cic_output_q15(): the M^3 gain shifted back out, for PDM bits and for Q15 input */
+static void test_cic_scaling(void) {
+    enum { M = 64 };
+    for (int sign = -1; sign <= 1; sign += 2) {
+        cic_decimator_t d = { 0 }; bool ready = false; int64_t out = 0, last = 0;
+        for (int n = 0; n < 8 * M; n++) { pdm_cic_feed_bit(&d, sign > 0, M, &ready, &out); if (ready) last = out; }
+        CHECK(last == (int64_t)sign * M * M * M, "all %d bits reach %lld", sign > 0, (long long)last);
+        CHECK(cic_output_q15(last, 18) == (sign > 0 ? 32767 : -32768), "full-scale PDM maps to full-scale Q15");
+    }
+    CHECK(cic_output_q15(M * M * M / 2, 18) == 16384, "half scale");
+    cic_decimator_t d = { 0 }; int64_t out = 0, last = 0;
+    for (int n = 0; n < 8 * M; n++) if (cic_decimator_process(&d, -12345, M, &out)) last = out;
+    CHECK(cic_output_q15(last, 33) == -12345, "Q15 input comes back at unity gain");
+    CHECK(cic_output_q15(100, 12) == 800, "a gain under 2^15 shifts left");
+}
+
 int main(void) {
-    test_fir(); test_fir_golden_and_qformat(); test_biquad(); test_simple_filters(); test_adc_and_dc(); test_goertzel(); test_cic(); test_interpolate();
+    test_fir(); test_fir_golden_and_qformat(); test_biquad(); test_simple_filters(); test_adc_and_dc(); test_goertzel(); test_cic(); test_cic_scaling(); test_interpolate();
     TEST_DONE("test_filters");
 }

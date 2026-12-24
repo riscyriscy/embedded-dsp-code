@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 16: Bluetooth and BLE: What the Module Is Doing / CRC and whitening: two packet-processing steps easy to conflate
- * Listing 97 of 122 (index 96, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 97 of 126 (index 96, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ble.c include/hb_ble.h | Checked by: tests/test_D_ble.c: CRC vs catalogue check values 29B1/31C3, binascii.crc_hqx vectors, bit-by-bit division, residue 0; whitening vs the spec register written two ways (channel 37: 8D D2 57 A1), self-inverse
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -18,7 +18,7 @@ uint16_t crc16_ccitt(const uint8_t *data, int len, uint16_t crc) {
 }
 
 // Whitening: XOR the payload against an LFSR-generated pseudo-random sequence. BLE uses
-// the 7-bit LFSR x^7 + x^4 + 1 (Core Spec Vol 6, Part B, 3.2), initialised per channel:
+// the 7-bit LFSR x^7 + x^4 + 1 (Core Spec Vol 6, Part B, 3.2), initialized per channel:
 // register position 0 = 1, positions 1..6 = the channel index, MSB in position 1.
 // Position p lives in bit (6 - p) of a byte, so the seed is 0x40 | channel, the output
 // (position 6) is bit 0, and each step shifts right and, if the output bit was 1, XORs

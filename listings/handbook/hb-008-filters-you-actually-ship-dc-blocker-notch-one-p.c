@@ -1,6 +1,6 @@
 /*
- * Embedded DSP Handbook, Chapter 2: FIR and IIR Filters / Filters you actually ship: DC blocker, notch, one-pole LPF
- * Listing 9 of 122 (index 8, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Embedded DSP Handbook, Chapter 2: FIR and IIR Filters / Filters you ship: DC blocker, notch, one-pole LPF
+ * Listing 9 of 126 (index 8, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_filters.h src/hb_filters.c | Checked by: tests/test_A_filters.c: DC blocker removes positive and negative DC to zero (vs double-precision reference); notch null/bandwidth/settling; one-pole step response
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), one_pole_lpf_process is replaced by a comment that points to Field Manual listing fm-013. The text below is the full listing, kept so the compiled module still matches it.
@@ -33,7 +33,7 @@ int32_t dc_blocker_process(dc_blocker_t *f, int32_t x) {
 // a wide holder, not the packed int16_t Q15 container Appendix D's "1.0 stored as 32768" bug
 // warns about; the same value would overflow if this field were ever narrowed to int16_t.
 // This is the same shape of filter the AGC and CIC-adjacent envelope estimators use elsewhere
-// in this book, worth naming explicitly since it's this common.
+// in this book, named here because it is this common.
 // The update floors, so a rising step stops up to about 1/alpha counts short
 // of its target (50 for alpha = 0.02, 1 for alpha = 0.8) while a falling step
 // lands exactly; for small alpha, keep extra fractional bits in the state as

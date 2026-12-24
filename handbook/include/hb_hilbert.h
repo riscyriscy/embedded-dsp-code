@@ -16,7 +16,7 @@
 // Every ODD-indexed tap below is exactly 0 by construction (including the center
 // tap, h[15], since HILBERT_TAPS is odd); the even-indexed taps carry the real,
 // antisymmetric coefficient values - correcting the direction of the earlier
-// bullet's own point, worth restating precisely here since the code below relies
+// bullet's own point, restated here since the code below relies
 // on it to skip exactly the right half of the taps.
 #define HILBERT_TAPS 31
 

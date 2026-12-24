@@ -9,12 +9,10 @@
 // INT32_MIN "no output this cycle" marker, for instance) is easy for a careless caller to
 // mistake for real data, injecting a huge, silent spike into whatever consumes the output.
 bool decimate_naive(fir_filter_t *f, int16_t input, int decim_factor, int *sample_count,
-                      int32_t *output) {
-    int32_t filtered = fir_process(f, input);
-    (*sample_count)++;
-    if (*sample_count % decim_factor == 0) {
-        *output = filtered;
-        return true;    // *output is a valid, real sample this cycle
-    }
-    return false;       // *output was not written; nothing to do this cycle
+                      float *output) {
+    float filtered = fir_process(f, (float)input);       // Chapter 2's float FIR
+    if (++(*sample_count) < decim_factor) return false;  // *output not written this time
+    *sample_count = 0;                                   // stays below decim_factor
+    *output = filtered;
+    return true;        // *output is a valid, real sample this cycle
 }

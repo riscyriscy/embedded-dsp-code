@@ -10,7 +10,7 @@
 // phase p holding h[M-1-p], h[M-1-p+M], h[M-1-p+2M], ... Each of the M sub-filters gets its
 // OWN delay line, fed by a commutator that routes each incoming sample to exactly one phase in
 // round-robin order; every M inputs, summing all M phases' partial outputs together produces one
-// decimated output sample. This is what actually gives the 1/M multiply-accumulate saving over
+// decimated output sample. This gives the 1/M multiply-accumulate saving over
 // filtering every sample at the full N-tap cost and then discarding M-1 out of every M outputs,
 // on average: most calls (the history-shift-only ones) cost nothing, one call in every M pays
 // the full N-multiply combine, averaging to L = N/M multiplies per input over the whole cycle.

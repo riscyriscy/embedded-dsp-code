@@ -27,7 +27,7 @@ static inline void cmul_q15(int16_t ar, int16_t ai, int16_t br, int16_t bi,
 }
 
 // Q15 radix-2 butterfly: same X = A + W*B, Y = A - W*B as the float version, plus the
-// block-floating-point convention above - shift both outputs right by 1 (rounding, then
+// fixed per-stage scaling above - shift both outputs right by 1 (rounding, then
 // saturating) after every stage, trading a little SNR for a guarantee that the sums
 // cannot wrap. The guarantee covers the add/subtract; the product W*B is only accurate
 // while |B| (complex magnitude) is at most full scale, because cmul_q15 saturates.

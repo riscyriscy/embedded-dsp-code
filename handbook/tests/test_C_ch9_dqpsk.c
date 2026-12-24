@@ -73,5 +73,12 @@ int main(void) {
           if (k > 0 && rx != tx) { errs++; where = k; }
       }
       CHECK(errs == 1 && where == 500, "cycle slip at symbol 500 cost %d symbol errors (last at %d), want exactly 1 at 500", errs, where); }
+    /* 6. pi/4-DQPSK: steps +45, +135, -135, -45 degrees are dibits 00, 01, 11, 10, each with +-40 degrees of margin */
+    { static const int deg_of[4] = { 45, 135, -45, -135 };   /* index = dibit */
+      for (int code = 0; code < 4; code++) for (int off = -40; off <= 40; off += 20) {
+          dqpsk_decoder_t d = { (int32_t)0x7FFFFFF0 };
+          uint32_t cur = 0x7FFFFFF0u + (uint32_t)(int32_t)((deg_of[code] + off) / 180.0 * 2147483647.0);
+          CHECK(pi4_dqpsk_decode_symbol(&d, (int32_t)cur) == code, "pi/4 dibit %d, off %d deg", code, off);
+      } }
     TEST_DONE("test_C_ch9_dqpsk");
 }

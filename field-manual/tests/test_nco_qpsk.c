@@ -200,15 +200,26 @@ static void test_lock_and_misc(void) {
     CHECK(first_lock > 0 && first_lock < 100, "lock detector never/slowly locked (n=%d)", first_lock);
     CHECK(lock_detector_update(&ld, 1000000) == false && ld.consecutive_count == 0, "large error resets the lock counter");
 
-    /* ppm helper: 40 ppm of a 1 MHz carrier at fs = 19.2 kHz. */
-    uint32_t off = ppm_to_phase_inc_offset(1.0e6f, 40.0f, 19200.0f);
-    CHECK_NEAR((double)off, 40.0 / 19200.0 * 4294967296.0, 1.0e3, "ppm_to_phase_inc_offset");
+    /* lock_detector_init() starts high, so a detector fed nothing but small errors still needs time. */
+    lock_detector_t li; lock_detector_init(&li, 2048, 600, 32);
+    CHECK(li.smoothed_abs_error == 2400 && li.consecutive_count == 0, "lock_detector_init state");
+    int li_lock = -1;
+    for (int n = 0; n < 400 && li_lock < 0; n++) if (lock_detector_update(&li, 200)) li_lock = n;
+    CHECK(li_lock > 40 && li_lock < 200, "initialised detector locks after settling (n=%d)", li_lock);
+
+    /* Carrier offset helpers: 40 ppm at 915 MHz, and a signed NCO trim. */
+    CHECK_NEAR(carrier_offset_hz(915.0e6f, 40.0f), 36600.0, 1.0, "carrier_offset_hz");
+    CHECK_NEAR((double)nco_trim_for_offset(40.0f, 38400.0f), 40.0 / 38400.0 * 4294967296.0, 4.0, "nco_trim_for_offset");
+    CHECK((int32_t)nco_trim_for_offset(-40.0f, 38400.0f) == -(int32_t)nco_trim_for_offset(40.0f, 38400.0f), "negative trim");
     CHECK(FLOAT_TO_Q16(1.0f) == 65536 && FLOAT_TO_Q16(-0.5f) == -32768, "FLOAT_TO_Q16");
 
     ber_counter_t b = { 0, 0 };
     for (int n = 0; n < 1000; n++) ber_test_bit(&b, n & 1, (n % 100 == 0) ? !(n & 1) : (n & 1));
-    CHECK(b.bits_tested == 1000 && b.bit_errors == 10 && fabsf(ber_current_rate(&b) - 0.01f) < 1e-6f, "BER counter");
+    CHECK(b.bits_tested == 1000 && b.bit_errors == 10 && fabs(ber_current_rate(&b) - 0.01) < 1e-12, "BER counter");
+    ber_counter_t none = { 0, 0 };
+    CHECK(ber_current_rate(&none) == -1.0, "no bits tested yet");
     CHECK(required_bits_for_ber_confidence(1e-6, 10) == 10000000ULL, "10 errors at 1e-6 needs 10,000,000 bits (book text)");
+    CHECK(required_bits_for_ber_confidence(1e-5, 10) == 1000000ULL, "rounded up, not truncated");
 
     /* Link budget: 20 dBm + 3 + 3 - 100 - 2 = -76 dBm; noise -100 => 24 dB SNR; need 10 => +14. */
     CHECK(link_budget_margin_db(20, 3, 100, 3, 2, 10, -100) == 14, "link margin");

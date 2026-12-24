@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 17: Wireless Protocol Landscape: Wi-Fi, Thread, Zigbee, Z-Wave, and Others / LoRa / LoRaWAN
- * Listing 120 of 122 (index 119, added in December 2026; in book order it follows index 99), exactly as it appears in the book.
+ * Listing 120 of 126 (index 119, added in December 2026; in book order it follows index 99), exactly as it appears in the book.
  * Status: tested | Built as: include/hb_lora.h src/hb_lora.c | Checked by: tests/test_D_lora.c (chirp vs closed form, all 128 symbols vs a naive DFT, SER at -5/-7.5/-10/-15 dB, one-bin and half-bin carrier offsets)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

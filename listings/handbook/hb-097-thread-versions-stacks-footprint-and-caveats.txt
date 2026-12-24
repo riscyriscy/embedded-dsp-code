@@ -1,5 +1,5 @@
-Embedded DSP Handbook, Chapter 17: Wireless Protocol Landscape: WiFi, Thread, Zigbee, Z-Wave, and Others / Thread versions, stacks, footprint, and caveats
-Listing 98 of 122 (index 97, counting from 0 in book order), exactly as it appears in the book.
+Embedded DSP Handbook, Chapter 17: Wireless Protocol Landscape: Wi-Fi, Thread, Zigbee, Z-Wave, and Others / Thread versions, stacks, footprint, and caveats
+Listing 98 of 126 (index 97, counting from 0 in book order), exactly as it appears in the book.
 Status: reference-only | Built as: (reference) | Checked by: memory figures quoted from the Nordic nRF Connect SDK documentation and the OpenThread memory page; archived, not reproducible here
 MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 ---
@@ -12,4 +12,4 @@ nRF5340 (FTD, MTD only)
 ROM           327   274
 RAM           100    90
 Source: Nordic nRF Connect SDK docs, OpenThread memory page.
-SDK release not named on the page; persistent storage extra.
+Persistent storage is extra.

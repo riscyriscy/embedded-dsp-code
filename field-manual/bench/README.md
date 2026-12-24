@@ -11,7 +11,7 @@ The material behind Appendix A and the Chapter 12 shift example of The Embedded 
 
     make bench    # -> bench.txt
     make shift    # -> shift_check.txt
-    make tests    # the eight tests of ../tests on the Cortex-M4F model -> tests_m4.txt
+    make tests    # the tests of ../tests on the Cortex-M4F model -> tests_m4.txt
 
 Tools used for the committed output: arm-none-eabi-gcc 13.2.1 20231009 (Arm GNU Toolchain 13.2.rel1, newlib), QEMU 8.2.2.
 
@@ -27,4 +27,4 @@ more again, so an instruction count is a lower bound on the cycle count.
 
 Build with `make BENCH_DWT=1 bench.elf` and `bench_now()` reads `DWT->CYCCNT`, so the same table gives cycles.
 `link.ld` and `startup.c` are for QEMU: on a board use the vendor's linker script and startup file, and print over
-the board's UART or SWO in place of semihosting. These numbers have not been measured on a board.
+the board's UART or SWO in place of semihosting.

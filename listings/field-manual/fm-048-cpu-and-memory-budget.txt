@@ -1,5 +1,5 @@
 Embedded DSP Field Manual, Chapter 9: FEC and the CPU Budget / CPU and memory budget
-Listing 49 of 64 (index 48, counting from 0 in book order), exactly as it appears in the book.
+Listing 49 of 69 (index 48, counting from 0 in book order), exactly as it appears in the book.
 Status: not-code | Built as: (worked example) | Checked by: CPU budget numbers
 MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
 ---
@@ -9,16 +9,30 @@ sample_rate = 9600 * 2 = 19200 Hz                           // the matched filte
 halfband_cost = 19 taps * 3 cycles/tap * 2 rails = 114 cycles/sample, at the ADC rate
 halfband_cycles_per_second = 38400 * 114 = 4,377,600
 
-matched_filter_cost = 19 taps * 3 cycles/tap * 2 rails (I, Q) = 114 cycles/sample   // same float-FIR figure as the halfband
+// the matched filter: same 3 cycles/tap float-FIR figure as the halfband
+matched_filter_cost = 19 taps * 3 cycles/tap * 2 rails (I, Q) = 114 cycles/sample
 filter_cycles_per_second = 19200 * 114 = 2,188,800
 
+// each loop update is a handful of Q16 multiply-adds; the costs here are illustrative
 loop_and_decision_cost = timing_loop_update_cost + carrier_loop_update_cost + decision_cost
-                        ~= 20 + 20 + 5 = 45 cycles/symbol      // illustrative: each loop update is a
-                                                                 // handful of Q16 multiply-adds
+                        ~= 20 + 20 + 5 = 45 cycles/symbol
 loop_cycles_per_second = 9600 * 45 = 432,000
 
-required_cycles_per_second = 4,377,600 + 2,188,800 + 432,000 = 6,998,400
+// AGC and mixer, from the instruction counts in Appendix A
+agc_cycles_per_second   = 38400 * 31 = 1,190,400
+mixer_cycles_per_second = 38400 * 14 = 537,600
 
-available_cycles_per_second = 80,000,000 * 0.5 = 40,000,000    // 80 MHz M4, 50% budgeted to this chain
+demodulator = 4,377,600 + 2,188,800 + 432,000 + 1,190,400 + 537,600 = 8,726,400
 
-ratio = 6,998,400 / 40,000,000 ~= 0.175
+// 80 MHz M4, 50% of its cycles budgeted to this chain
+available_cycles_per_second = 80,000,000 * 0.5 = 40,000,000
+
+ratio = 8,726,400 / 40,000,000 ~= 0.22                     // of the 50% budget
+
+// rate 1/2 Viterbi, 3712 instructions per decoded bit (Appendix A)
+viterbi_per_second = 9600 * 3712 = 35,635,200
+with_viterbi = 44,361,600 / 40,000,000 ~= 1.11             // over budget
+
+// Appendix A, measured in instructions per second, so a floor:
+measured_demodulator = 28,300,000 / 40,000,000 ~= 0.71
+measured_with_viterbi = 63,900,000 / 40,000,000 ~= 1.60

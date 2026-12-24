@@ -3,7 +3,7 @@
  * callbacks exactly where a circular STM32 DMA would (half-transfer after BLOCK_SIZE samples, transfer-complete after 2*BLOCK_SIZE, then wrap).
  * Claims tested: first half -> block 0, second half -> block 1, no copying (the pointer IS the DMA buffer), no gaps/duplicates when the
  * consumer keeps up, overrun counted and the stale block replaced when it does not, and a callback that fires while the main loop is
- * taking the block is neither lost nor miscounted. */
+ * taking or processing a block is not lost and is counted as an overrun of that block. */
 #define HB_HOST_TEST
 #include "../examples/hb_ping_pong_dma.c"
 #include "check.h"
@@ -11,7 +11,11 @@
 /* ---- consumer side: process_block as the book's main loop calls it ----------------------------------------------------------------- */
 #define MAXSEEN 64
 static const int16_t *seen_ptr[MAXSEEN]; static int16_t seen_first[MAXSEEN]; static int seen_len[MAXSEEN]; static int seen_ramp_ok[MAXSEEN]; static int nseen;
+static int complete_during_block;   /* when set, the second half completes while this block is processed */
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc);
 void process_block(const int16_t *block, int len) {
+    static ADC_HandleTypeDef h;
+    if (complete_during_block) { complete_during_block = 0; HAL_ADC_ConvCpltCallback(&h); }
     if (nseen < MAXSEEN) { seen_ptr[nseen] = block; seen_len[nseen] = len; seen_first[nseen] = block[0];
         int ok = 1; for (int i = 1; i < len; i++) if ((int16_t)(block[i] - block[i - 1]) != 1) ok = 0; seen_ramp_ok[nseen] = ok; nseen++; }
 }
@@ -94,7 +98,7 @@ int main(void) {
     CHECK(hbA_primask == 0, "interrupts are unmasked again afterwards");
     CHECK(nseen == 1 && seen_ptr[0] == &adc_dma_buffer[0], "the block that was ready is processed");
     CHECK(delivered == 1 && ready_block == &adc_dma_buffer[BLOCK_SIZE], "the event raised inside the section is delivered afterwards and its block is kept");
-    CHECK(adc_overrun_count == 0, "...without a spurious overrun (%u)", (unsigned)adc_overrun_count);
+    CHECK(adc_overrun_count == 1, "the second half completed while the first was being taken, so DMA is overwriting it: counted (%u)", (unsigned)adc_overrun_count);
     main_loop_process_audio();
     CHECK(nseen == 2 && seen_ptr[1] == &adc_dma_buffer[BLOCK_SIZE], "the second block is processed on the next pass: nothing was lost");
     /* The previous interrupt state is restored, not forced on: with PRIMASK already set the section must leave it set. */
@@ -103,5 +107,11 @@ int main(void) {
     main_loop_process_audio();
     CHECK(hbA_primask == 1, "PRIMASK that was already set before the call is left set");
     hbA_primask = 0;
+    /* A half completing while the other is still being processed is an overrun. */
+    reset_model(); HAL_ADC_ConvHalfCpltCallback(&hadc);
+    complete_during_block = 1;
+    main_loop_process_audio();
+    CHECK(adc_overrun_count == 1, "callback during process_block counted: %u", (unsigned)adc_overrun_count);
+    CHECK(!block_busy && ready_block == &adc_dma_buffer[BLOCK_SIZE], "busy flag released, newer block kept");
     TEST_DONE("test_A_dma");
 }

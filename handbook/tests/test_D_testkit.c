@@ -161,5 +161,19 @@ int main(void) {
         int ok = 1; for (int32_t v = -100000; v <= 100000; v += 997) if (radio_get_rx_sample(&on, v) != v) ok = 0;
         CHECK(ok, "loopback is bit-exact for any sample value");
     }
+    /* ber_find_delay(): known lag, a few errors, and no alignment at all */
+    {
+        static uint8_t tx[600], rx[640]; lcg_state = 4242u;
+        for (int n = 0; n < 600; n++) tx[n] = (uint8_t)((lcg_next() >> 7) & 1);
+        for (int n = 0; n < 640; n++) rx[n] = (uint8_t)((lcg_next() >> 9) & 1);
+        for (int n = 0; n < 600; n++) rx[n + 14] = tx[n];
+        rx[20] ^= 1; rx[77] ^= 1; rx[300] ^= 1;
+        CHECK(ber_find_delay(tx, rx, 500, 40, 1) == 14, "finds a 14-bit lag through 3 errors");
+        CHECK(ber_find_delay(tx, rx, 500, 40, 2) == 14, "finds it in whole QPSK symbols");
+        CHECK(ber_find_delay(tx, rx, 500, 12, 2) == -1, "lag outside the search range: no alignment");
+        for (int n = 0; n < 640; n++) rx[n] ^= 1;
+        CHECK(ber_find_delay(tx, rx, 500, 40, 1) == -1, "inverted data (phase ambiguity) is not accepted");
+    }
+
     TEST_DONE("test_D_testkit");
 }

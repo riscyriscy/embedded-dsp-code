@@ -47,7 +47,7 @@ int main(void) {
             CHECK_NEAR(got, want, 1.0 + want * 6.2e-8, "phase_inc");   /* 1 count truncation + one float ulp (2^-24) of the quotient */
         }
     }
-    /* frequency actually produced: after fs samples the phase must have advanced by fc full turns (mod 2^32), to within the float error */
+    /* frequency produced: after fs samples the phase must have advanced by fc full turns (mod 2^32), to within the float error */
     { uint32_t inc = nco_phase_inc_for_freq(1000.0f, 48000.0f); double hz = (double)inc / 4294967296.0 * 48000.0;
       CHECK_NEAR(hz, 1000.0, 1e-3, "synthesised frequency (Hz) for 1 kHz @ 48 kHz"); }
 

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 6: Loop Tuning and Bring-Up / Bring-up order: AGC, then Gardner, then Costas
- * Listing 40 of 64 (index 39, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 40 of 69 (index 39, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_lock.h src/fm_lock.c | Checked by: tests/test_nco_qpsk.c
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -15,6 +15,15 @@ typedef struct {
     int     consecutive_count;
     int     required_count;        // N - smoothed samples in a row before declaring lock
 } lock_detector_t;
+
+void lock_detector_init(lock_detector_t *ld, int32_t alpha_q15,
+                        int32_t threshold, int required_count) {
+    ld->smoothed_abs_error = 4 * threshold;   // start well above: starting at 0 reads as locked
+    ld->alpha_q15 = alpha_q15;
+    ld->threshold = threshold;
+    ld->required_count = required_count;
+    ld->consecutive_count = 0;
+}
 
 bool lock_detector_update(lock_detector_t *ld, int32_t error) {
     int32_t abs_error = (error < 0) ? -error : error;

@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 11: Digital Demodulation In Depth / 3. Carrier recovery: a Costas loop
- * Listing 75 of 122 (index 74, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 75 of 126 (index 74, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_costas.h src/hb_costas.c (uses foundation hb_nco) | Checked by: tests/test_C_ch8_costas.c (closed loop on the real NCO/mixer): pull-in, tracking, gain units, 64-bit products
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), costas_phase_error is replaced by a comment that points to Field Manual listing fm-033. The text below is the full listing, kept so the compiled module still matches it.
@@ -42,7 +42,7 @@ void costas_update(costas_loop_t *c, int32_t phase_error) {
     c->phase += (int32_t)(dp >> 16);
 }
 
-// The piece that actually closes the loop: apply the Costas loop's corrected phase to the
+// Closing the loop: apply the Costas loop's corrected phase to the
 // same NCO quadrature_mix() uses. c->freq is a standing rate estimate (already integrated in
 // costas_update above); phase_inc = base_inc + freq, set fresh each call rather than
 // accumulated into, keeps it anchored to the true carrier instead of ramping away from it.

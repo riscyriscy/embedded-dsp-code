@@ -31,6 +31,16 @@ void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n) {
     }
 }
 
+// Subcarrier map. FFT bin k is frequency index k below n/2 and k - n from there up. The DC
+// carrier and the band edges stay empty: DC collects the receiver's offset and LO leakage, and
+// the edges give the analog filters room to roll off. Valid for power-of-two n from 64 up.
+sc_type_t ofdm_subcarrier_type(int k, int n) {
+    int f = (k < n / 2) ? k : k - n;
+    int used = OFDM_USED(n);
+    if (f == 0 || f > used || f < -used) return SC_NULL;
+    return ((f + used) % PILOT_SPACING == 0) ? SC_PILOT : SC_DATA;
+}
+
 // freq_domain_scratch is supplied by the caller, not a local array, so its
 // OFDM_MAX_SUBCARRIERS * 8 bytes = 16 KB lives where the caller chooses (typically a
 // static buffer declared once, as Chapter 4's Lab 0 does for its FFT buffers) instead of
@@ -39,15 +49,21 @@ void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n) {
 // concurrent caller its own buffer.
 void ofdm_modulate_symbol(uint8_t *bits, int num_subcarriers,
                             complex_t *freq_domain_scratch, complex_t *time_domain_out) {
+    int d = 0;   // data carriers filled so far: 38 at num_subcarriers = 64, so 76 bits
     for (int k = 0; k < num_subcarriers; k++) {
-        // Packed 2 bits per subcarrier, 4 subcarriers per byte, LSB-first within the byte:
-        // bits[k/4] selects the byte, (k%4)*2 selects which 2-bit field within it. This is
-        // NOT "bits[k] is the k-th bit"; it's an explicit packing convention, worth stating
-        // outright since the indexing alone doesn't make that obvious.
-        uint8_t dibit = (bits[k / 4] >> ((k % 4) * 2)) & 0x3;
-        iq_sample_t sym = qpsk_modulate_symbol(dibit);
-        freq_domain_scratch[k].re = sym.i;
-        freq_domain_scratch[k].im = sym.q;
+        complex_t x = { 0.0f, 0.0f };                      // null carriers stay at zero
+        sc_type_t type = ofdm_subcarrier_type(k, num_subcarriers);
+        if (type == SC_PILOT) {
+            x.re = PILOT_VALUE;
+        } else if (type == SC_DATA) {
+            // 4 dibits per byte, LSB first: data carrier d takes byte d/4, field d%4.
+            uint8_t dibit = (bits[d / 4] >> ((d % 4) * 2)) & 0x3;
+            iq_sample_t sym = qpsk_modulate_symbol(dibit);
+            x.re = sym.i;
+            x.im = sym.q;
+            d++;
+        }
+        freq_domain_scratch[k] = x;
     }
     // IFFT: frequency bins -> time samples, including the 1/N scaling factor. Also
     // conjugates freq_domain_scratch in place (ifft()'s own note above); nothing here
@@ -111,45 +127,70 @@ void cfo_correct(complex_t *block, int n, float phase_per_sample) {
     }
 }
 
+// Symbol timing from the cyclic prefix. The prefix repeats n samples later, so the correlation
+// between the two windows peaks where a symbol starts. The score is |P| - 0.9 * E/2, the
+// maximum-likelihood form (van de Beek, Sandell and Borjesson, 1997) for a high SNR: unlike a
+// correlation divided by energy, it does not favor a nearly empty window at the edge of a burst.
+// rx must hold search_len + n + cp_len samples. Returns the index where the prefix starts.
+int ofdm_symbol_timing(const complex_t *rx, int search_len, int n, int cp_len) {
+    int best = 0;
+    float best_score = -1e30f;
+    for (int d = 0; d < search_len; d++) {
+        complex_t p = cfo_estimate_from_cp(&rx[d], n, cp_len);
+        float energy = 0.0f;
+        for (int i = 0; i < cp_len; i++) {
+            complex_t a = rx[d + i], b = rx[d + i + n];
+            energy += a.re * a.re + a.im * a.im + b.re * b.re + b.im * b.im;
+        }
+        float score = sqrtf(p.re * p.re + p.im * p.im) - 0.45f * energy;
+        if (score > best_score) { best_score = score; best = d; }
+    }
+    return best;
+}
+
 // One-tap equalizer per subcarrier: divide received symbol by estimated channel gain H_k.
+// A carrier the channel has nulled has no usable estimate: it comes back as 0, which a soft
+// decoder reads as "no information" (an erasure), instead of as infinity or amplified noise.
 complex_t equalize_subcarrier(complex_t received, complex_t channel_estimate_h) {
     float mag_sq = channel_estimate_h.re * channel_estimate_h.re
                  + channel_estimate_h.im * channel_estimate_h.im;
+    complex_t result = { 0.0f, 0.0f };
+    if (mag_sq < H_MIN_SQ) return result;
     complex_t h_conj = { channel_estimate_h.re, -channel_estimate_h.im };
     complex_t numerator = cmul(received, h_conj);     // cmul from Chapter 7
-    complex_t result = { numerator.re / mag_sq, numerator.im / mag_sq };
+    result.re = numerator.re / mag_sq;
+    result.im = numerator.im / mag_sq;
     return result;
 }
 
-// Estimate channel gain at each pilot (received pilot symbol / known transmitted pilot value),
-// then linearly interpolate between pilots to estimate the channel at data subcarriers.
-// Subcarriers beyond the last pilot hold that pilot's estimate (nothing to interpolate to).
+// Channel gain at one pilot: received value divided by the known transmitted value.
+static complex_t pilot_gain(complex_t received, complex_t known) {
+    float mag_sq = known.re * known.re + known.im * known.im;
+    complex_t known_conj = { known.re, -known.im };
+    complex_t h = cmul(received, known_conj);
+    h.re /= mag_sq;
+    h.im /= mag_sq;
+    return h;
+}
+
+// Walk the pilots from the lowest used frequency to the highest and interpolate linearly
+// between neighbors. Frequency index f lives in FFT bin (f + n) % n. The walk crosses the
+// empty DC carrier between the pilots at -2 and +2. Bins outside -used..used are not written.
 void estimate_channel_comb_pilots(const complex_t *received, const complex_t *known_pilots,
-                                    complex_t *channel_estimate, int num_subcarriers) {
-    // Step 1: direct measurement at each pilot subcarrier.
-    for (int k = 0; k < num_subcarriers; k += PILOT_SPACING) {
-        float mag_sq = known_pilots[k].re * known_pilots[k].re
-                     + known_pilots[k].im * known_pilots[k].im;
-        complex_t pilot_conj = { known_pilots[k].re, -known_pilots[k].im };
-        complex_t h = cmul(received[k], pilot_conj);
-        channel_estimate[k].re = h.re / mag_sq;
-        channel_estimate[k].im = h.im / mag_sq;
-    }
-    // Step 2: linear interpolation for the data subcarriers between each pair of pilots.
-    for (int k = 0; k < num_subcarriers - PILOT_SPACING; k += PILOT_SPACING) {
-        for (int j = 1; j < PILOT_SPACING; j++) {
+                                    complex_t *channel_estimate, int n) {
+    int used = OFDM_USED(n);
+    complex_t prev = { 0.0f, 0.0f };
+    for (int f = -used; f <= used; f += PILOT_SPACING) {
+        int k = (f + n) % n;
+        complex_t cur = pilot_gain(received[k], known_pilots[k]);
+        channel_estimate[k] = cur;
+        for (int j = 1; f > -used && j < PILOT_SPACING; j++) {
             float frac = (float)j / PILOT_SPACING;
-            channel_estimate[k + j].re = channel_estimate[k].re
-                + frac * (channel_estimate[k + PILOT_SPACING].re - channel_estimate[k].re);
-            channel_estimate[k + j].im = channel_estimate[k].im
-                + frac * (channel_estimate[k + PILOT_SPACING].im - channel_estimate[k].im);
+            int g = (f - PILOT_SPACING + j + n) % n;
+            channel_estimate[g].re = prev.re + frac * (cur.re - prev.re);
+            channel_estimate[g].im = prev.im + frac * (cur.im - prev.im);
         }
-    }
-    // Step 3: no pilot lies beyond the last one, so interpolation cannot reach the
-    // subcarriers after it; hold the last pilot's estimate flat across that tail.
-    int last_pilot = ((num_subcarriers - 1) / PILOT_SPACING) * PILOT_SPACING;
-    for (int k = last_pilot + 1; k < num_subcarriers; k++) {
-        channel_estimate[k] = channel_estimate[last_pilot];
+        prev = cur;
     }
 }
 

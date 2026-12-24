@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 8: Multirate DSP: Decimation, Interpolation, and CIC Filters / Decimation: reducing the sample rate
- * Listing 40 of 122 (index 39, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 40 of 126 (index 39, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_polyphase.c include/hb_polyphase.h | Checked by: tests/test_B_decimate.c: output == direct FIR decimated and == decimate_naive with the commutator-correct coefficient split
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -8,7 +8,7 @@
 // phase p holding h[M-1-p], h[M-1-p+M], h[M-1-p+2M], ... Each of the M sub-filters gets its
 // OWN delay line, fed by a commutator that routes each incoming sample to exactly one phase in
 // round-robin order; every M inputs, summing all M phases' partial outputs together produces one
-// decimated output sample. This is what actually gives the 1/M multiply-accumulate saving over
+// decimated output sample. This gives the 1/M multiply-accumulate saving over
 // filtering every sample at the full N-tap cost and then discarding M-1 out of every M outputs,
 // on average: most calls (the history-shift-only ones) cost nothing, one call in every M pays
 // the full N-multiply combine, averaging to L = N/M multiplies per input over the whole cycle.
@@ -49,7 +49,7 @@ int32_t polyphase_decimate(polyphase_decim_t *f, int32_t input, int *got_output)
     f->phase = 0;
 
     // Commutator cycle complete: sum every phase's own partial output. All M phases and all
-    // M coefficient banks actually contribute here, unlike a version that only ever reads phase 0.
+    // M coefficient banks all contribute to each output.
     int64_t acc = 0;
     for (int ph = 0; ph < POLY_M; ph++) {
         for (int i = 0; i < POLY_TAPS_PER_PHASE; i++) {

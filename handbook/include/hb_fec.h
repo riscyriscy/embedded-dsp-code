@@ -53,9 +53,12 @@ static inline int predecessor1(int state) { return (state >> 1) | (1 << (K - 2))
 // WiFi (802.11) puncture pattern for this rate. 1 = keep, 0 = puncture (drop).
 static const uint8_t puncture_pattern_3_4[6] = { 1, 1, 1, 0, 0, 1 };
 
+#define VITERBI_START_PENALTY (1 << 28)
+
 /* ---- function prototypes / shared state ---- */
 void qpsk_soft_llr(int32_t i, int32_t q, int32_t *llr_bit0, int32_t *llr_bit1);
 void conv_encode_bit(uint8_t input_bit, uint8_t *out0, uint8_t *out1);
+void viterbi_init(viterbi_decoder_t *v);
 void viterbi_acs_step(viterbi_decoder_t *v, int32_t branch_metrics[NUM_STATES][2]);
 void expected_encoder_outputs(int predecessor_state, int input_bit, uint8_t *out0, uint8_t *out1);
 void build_branch_metrics(int32_t branch_metrics[NUM_STATES][2], int32_t llr0, int32_t llr1);

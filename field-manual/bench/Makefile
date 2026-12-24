@@ -2,7 +2,7 @@
 # Needs arm-none-eabi-gcc with newlib (rdimon.specs) and qemu-system-arm.
 #   make bench    instructions per call of each stage -> bench.txt
 #   make shift    the two Q15 edge cases of Chapter 12 -> shift_check.txt
-#   make tests    the seven tests of ../tests built for the Cortex-M4F -> tests_m4.txt
+#   make tests    the tests of ../tests built for the Cortex-M4F -> tests_m4.txt
 #   make BENCH_DWT=1 bench.elf   the same bench reading DWT->CYCCNT, for a board (link.ld is for QEMU)
 CC     := arm-none-eabi-gcc
 ARCH   := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard

@@ -1,13 +1,13 @@
 /* HB[54]: quadrature FM discriminator fm_demod_process() (src/hb_fm_demod.c).
  * Reference: a complex tone z[n] = A e^{j phi[n]} gives cross = I[n-1] Q[n] - Q[n-1] I[n] = A^2 sin(phi[n]-phi[n-1])
- * EXACTLY (trig identity), and the code returns cross >> 16.  The prose claim "approximates sin(delta_phase), good for
+ * EXACTLY (trig identity), and the code returns cross * 32768 / |z[n]|^2, so sin(dphi) in Q15.  The prose claim "approximates sin(delta_phase), good for
  * small delta_phase" is checked by comparing against sin(dphi) (exact) and against dphi (the small-angle approximation). */
 #include <stdint.h>
 #include "check.h"
 #include "hb_fm_demod.h"
 
-#define A 16384.0                 /* A^2 = 2^28  =>  output = 4096 * sin(dphi) */
-#define GAIN (A * A / 65536.0)    /* 4096 */
+#define A 16384.0
+#define GAIN 32768.0              /* output is sin(dphi) in Q15 */
 
 int main(void) {
     /* ---- constant frequency: output = GAIN * sin(dphi), sign = sign of the frequency ---- */
@@ -18,21 +18,26 @@ int main(void) {
             double ph = 0.7 + d * n;
             out = fm_demod_process(&st, (int32_t)lrint(A * cos(ph)), (int32_t)lrint(A * sin(ph)));
         }
-        /* integer I/Q rounding (+-0.5 each) perturbs the cross product by <= ~2*A*0.5*... = 2*16384 -> 0.5 LSB after >>16; +1 for the floor */
-        CHECK_NEAR(out, GAIN * sin(d), 2.0, "fm_demod output vs A^2 sin(dphi)/2^16");
+        /* integer I/Q rounding (+-0.5 each) is up to about 1 part in A of the result: 2 LSB of Q15, plus the truncating divide */
+        CHECK_NEAR(out, GAIN * sin(d), 4.0, "fm_demod output vs 32768 sin(dphi)");
         if (d > 0.0) CHECK(out > 0, "positive frequency (counter-clockwise rotation) must give a positive output, dphi=%g out=%d", d, out);
         if (d < 0.0) CHECK(out < 0, "negative frequency must give a negative output, dphi=%g out=%d", d, out);
     }
     /* first call has no history: i_prev = q_prev = 0 -> output 0 */
     { fm_demod_t st = { 0, 0 }; CHECK(fm_demod_process(&st, 12345, -6789) == 0, "first sample: no history, output 0");
       CHECK(st.i_prev == 12345 && st.q_prev == -6789, "state holds the previous sample"); }
-    /* amplitude dependence: output scales with A^2 (the discriminator is NOT amplitude-invariant) */
-    { fm_demod_t s1 = { 0, 0 }, s2 = { 0, 0 }; int32_t o1 = 0, o2 = 0; double d = 0.2;
-      for (int n = 0; n < 4; n++) {
-          o1 = fm_demod_process(&s1, (int32_t)lrint(8192.0 * cos(d * n)), (int32_t)lrint(8192.0 * sin(d * n)));
-          o2 = fm_demod_process(&s2, (int32_t)lrint(16384.0 * cos(d * n)), (int32_t)lrint(16384.0 * sin(d * n)));
-      }
-      CHECK_NEAR((double)o2 / o1, 4.0, 0.02, "doubling A quadruples the output"); }
+    /* the level is divided out: the same frequency at 1000, 8192 and 30000 counts gives the same output */
+    { const double amps[] = { 1000.0, 8192.0, 30000.0 }; double d = 0.2;
+      for (int a = 0; a < 3; a++) {
+          fm_demod_t st = { 0, 0 }; int32_t o = 0;
+          for (int n = 0; n < 4; n++) o = fm_demod_process(&st, (int32_t)lrint(amps[a] * cos(d * n)), (int32_t)lrint(amps[a] * sin(d * n)));
+          CHECK_NEAR(o, 32768.0 * sin(d), 80.0, "normalized output does not depend on amplitude");
+      } }
+    /* squelch: under 64 counts there is no signal to demodulate */
+    { fm_demod_t st = { 40, 0 }; CHECK(fm_demod_process(&st, 30, 30) == 0, "weak input gives 0"); }
+    /* a falling level can push |cross| / power past 1: the output saturates */
+    { fm_demod_t st = { 20000, 0 }; CHECK(fm_demod_process(&st, 0, 100) == 32767, "saturates high");
+      st.i_prev = 20000; st.q_prev = 0; CHECK(fm_demod_process(&st, 0, -100) == -32768, "saturates low"); }
 
     /* ---- the small-angle claim, quantified ----
      * output/GAIN = sin(dphi);  a receiver that treats it as proportional to dphi is off by (1 - sin(x)/x) ~ x^2/6. */
@@ -83,11 +88,10 @@ int main(void) {
       }
       CHECK_NEAR((sxy2 / sxx) / slope, 0.5, 0.01, "output is proportional to the frequency deviation"); }
 
-    /* ---- Q15 full scale: the int64 cross product and the >>16 never overflow the int32 return ---- */
-    { fm_demod_t st = { 32767, 32767 };
-      CHECK(fm_demod_process(&st, -32768, 32767) == (int32_t)(((int64_t)32767 * 32767 - (int64_t)32767 * -32768) >> 16), "full-scale corners");
-      st.i_prev = -32768; st.q_prev = -32768;
+    /* ---- Q15 full scale: the 64-bit intermediate values do not wrap ---- */
+    { fm_demod_t st = { -32768, -32768 };
+      CHECK(fm_demod_process(&st, -32768, -32768) == 0, "full-scale corner, no rotation");
       int32_t o = fm_demod_process(&st, 32767, -32768);
-      CHECK(o == (int32_t)(((int64_t)-32768 * -32768 - (int64_t)-32768 * 32767) >> 16) && o > 0, "extreme Q15 inputs: result %d, no wrap", o); }
+      CHECK(o == 32767, "quarter turn at full scale saturates at 32767, got %d", o); }
     TEST_DONE("test_B_fm_demod");
 }

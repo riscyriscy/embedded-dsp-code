@@ -1,11 +1,11 @@
-/* Chapter 9: K=7 convolutional encoder + Viterbi ACS step.
- * The book gives an encoder and a single add-compare-select step, but not a full decoder. This test
- * wires a minimal hard-decision decoder (branch metrics + traceback, written HERE, not the book's)
- * around viterbi_acs_step() and predecessor0/1() to prove that the pieces are mutually consistent:
- * encode -> inject errors -> decode must recover the message. The reference for the code itself is
- * the textbook definition: generators 171 and 133 octal, newest input bit at the top of a 7-bit window. */
+/* Chapter 9: K=7 convolutional encoder, Viterbi ACS step and the decoder built on it.
+ * The first part checks viterbi_acs_step() and predecessor0/1() with a block decoder written here
+ * (its own branch metrics and full traceback); the last part checks the shipped viterbi_decode_step().
+ * The reference for the code itself is the textbook definition: generators 171 and 133 octal, newest
+ * input bit at the top of a 7-bit window. */
 #include <stdint.h>
 #include <string.h>
+#include <math.h>
 #include "check.h"
 #include "fm_qformat.h"
 #include "fm_fec.h"
@@ -107,5 +107,73 @@ int main(void) {
     int32_t l1, l0; qpsk_soft_llr(20000, -20000, &l1, &l0);
     CHECK(l1 > 0 && l0 < 0, "LLR signs follow the axis signs: %d %d", l1, l0);
     qpsk_soft_llr(0, 0, &l1, &l0); CHECK(l1 == 0 && l0 == 0, "zero in, zero LLR");
+
+    /* LLR sign: the hard decision for a bit is (llr < 0). */
+    for (int d = 0; d < 4; d++) {
+        iq_sample_t c = qpsk_modulate_symbol((uint8_t)d); qpsk_soft_llr(c.i, c.q, &l1, &l0);
+        CHECK(((l1 < 0) << 1 | (l0 < 0)) == d, "positive LLR means 0: dibit %d, llr %d %d", d, (int)l1, (int)l0);
+    }
+
+    /* The shipped decoder, viterbi_decode_step(). */
+    {
+        enum { N = 3000 };
+        static uint8_t m[N + VITERBI_DEPTH], c0[N + VITERBI_DEPTH], c1[N + VITERBI_DEPTH];
+        lcg_state = 9001u; shift_reg = 0;
+        for (int t = 0; t < N + VITERBI_DEPTH; t++) { m[t] = t < N ? (lcg_next() >> 9) & 1 : 0; conv_encode_bit(m[t], &c0[t], &c1[t]); }
+        viterbi_t v;
+        /* clean, hard decisions */
+        viterbi_init(&v); int errs = 0;
+        for (int t = 0; t < N + VITERBI_DEPTH; t++) {
+            uint8_t b = viterbi_decode_step(&v, c0[t] ? -100 : 100, c1[t] ? -100 : 100);
+            if (t >= VITERBI_DEPTH) errs += b != m[t - VITERBI_DEPTH];
+        }
+        CHECK(errs == 0, "clean channel: %d errors in %d bits", errs, N);
+        /* noisy soft decisions against hard decisions on the same noise, about 6%% channel BER */
+        static int32_t x0[N + VITERBI_DEPTH], x1[N + VITERBI_DEPTH];
+        const double A = 8000.0, sigma = A / 1.55; int chan = 0;
+        for (int t = 0; t < N + VITERBI_DEPTH; t++) {
+            int32_t *out[2] = { &x0[t], &x1[t] }; uint8_t bit[2] = { c0[t], c1[t] };
+            for (int k = 0; k < 2; k++) {
+                double u1 = ((lcg_next() >> 4) % 1000000 + 1) / 1000001.0, u2 = ((lcg_next() >> 4) % 1000000) / 1000000.0;
+                *out[k] = (int32_t)lrint((bit[k] ? -A : A) + sigma * sqrt(-2.0 * log(u1)) * cos(2.0 * M_PI * u2));
+                chan += (*out[k] < 0) != bit[k];
+            }
+        }
+        int soft = 0, hard = 0;
+        for (int pass = 0; pass < 2; pass++) {
+            viterbi_init(&v);
+            for (int t = 0; t < N + VITERBI_DEPTH; t++) {
+                int32_t a0 = x0[t], a1 = x1[t];
+                if (pass) { a0 = a0 < 0 ? -100 : 100; a1 = a1 < 0 ? -100 : 100; }
+                uint8_t b = viterbi_decode_step(&v, a0, a1);
+                if (t >= VITERBI_DEPTH) { if (pass) hard += b != m[t - VITERBI_DEPTH]; else soft += b != m[t - VITERBI_DEPTH]; }
+            }
+        }
+        printf("[viterbi] channel BER %.3f: soft %d, hard %d errors in %d decoded bits\n", chan / (2.0 * (N + VITERBI_DEPTH)), soft, hard, N);
+        CHECK(soft < hard && soft < N / 100, "soft decisions beat hard ones: %d vs %d", soft, hard);
+        CHECK(hard < (int)(chan / 2), "coding gain over the raw channel: %d decoded errors", hard);
+        CHECK(sizeof v.history == 280, "history is 280 bytes");
+    }
+
+    /* A packet with tail bits: viterbi_flush() delivers what the decoder still holds. */
+    {
+        enum { PAY = 100, NPKT = PAY + K - 1 };
+        static uint8_t m[NPKT], got[NPKT];
+        uint8_t last[VITERBI_DEPTH];
+        lcg_state = 31u; shift_reg = 0;
+        viterbi_t v; viterbi_init(&v);
+        for (int t = 0; t < NPKT; t++) {
+            uint8_t c0, c1;
+            m[t] = t < PAY ? (lcg_next() >> 9) & 1 : 0;
+            conv_encode_bit(m[t], &c0, &c1);
+            uint8_t b = viterbi_decode_step(&v, c0 ? -100 : 100, c1 ? -100 : 100);
+            if (t >= VITERBI_DEPTH) got[t - VITERBI_DEPTH] = b;
+        }
+        viterbi_flush(&v, last);
+        memcpy(&got[NPKT - VITERBI_DEPTH], last, VITERBI_DEPTH);
+        int errs = 0;
+        for (int t = 0; t < NPKT; t++) errs += got[t] != m[t];
+        CHECK(errs == 0, "packet with tail bits decodes to the last bit: %d errors", errs);
+    }
     TEST_DONE("test_fec");
 }

@@ -7,8 +7,12 @@
 
 // Complex sample: I(t), Q(t) at time n and n-1
 // FM demod output proportional to d(phase)/dt, computed without an atan2 call:
-//   output[n] = I[n-1]*Q[n] - Q[n-1]*I[n]   (approximates sin(delta_phase), good for small delta_phase)
+//   cross = I[n-1]*Q[n] - Q[n-1]*I[n] = A[n-1]*A[n]*sin(delta_phase)
+// Dividing by the power A[n]^2 removes the signal level, which in a radio moves with range and
+// fading. What is left is sin(delta_phase), close to delta_phase for small steps.
 // This is the "quadrature FM demodulator" used in essentially every analog FM SDR receiver.
+
+#define FM_MIN_POWER 4096   // below this |I + jQ| is under 64 counts: output 0 (squelch)
 
 typedef struct {
     int32_t i_prev, q_prev;

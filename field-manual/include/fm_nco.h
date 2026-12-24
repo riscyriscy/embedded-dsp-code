@@ -25,8 +25,8 @@ static inline void quadrature_mix(nco_t *nco, int16_t sample, int32_t *i_out, in
 }
 
 // Q30 mixer product -> Q15, rounded (same discipline as q2_14_mul_round in Chapter 2) and
-// saturated: the product's magnitude can land fractionally above INT16_MAX at the table's
-// extreme entries. Truncating instead, or - worse - narrowing the raw Q30 value straight to
+// saturated. With tables scaled to +/-32767 the rounded product cannot exceed INT16_MAX; the
+// clamp is a guard for other tables. Truncating instead, or - worse - narrowing the raw Q30 value straight to
 // int16_t with a bare cast, keeps only its low 16 bits: noise, not a scaled-down sample.
 static inline int16_t mixer_to_q15(int32_t wide_q30) {
     int32_t v = (wide_q30 + (1 << 14)) >> 15;

@@ -87,7 +87,9 @@ for frac in (14, 12):
     q = np.round(sos2 * 2.0 ** frac) / 2.0 ** frac
     _, H2 = signal.sosfreqz(q, worN=w, fs=FS)
     r, a = ripple_atten(H2, FP2, FST2)
-    rr = "nan" if not np.isfinite(r) else f"{r:.1f}"
     print(f"  {frac} fractional bits: pole radius {radius(q):.6f}")
-    print(f"    stopband {a:.1f} dB, passband ripple {rr} dB")
+    if radius(q) > 1.0 - 1e-7:
+        print("    a pole is on the unit circle: no response to report")
+    else:
+        print(f"    stopband {a:.1f} dB, passband ripple {r:.1f} dB")
 print(f"scipy {scipy.__version__}, numpy {np.__version__}")

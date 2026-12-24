@@ -36,9 +36,9 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
 
 // Sample-rate stage: called once per incoming loopback sample (from radio_get_rx_sample()
 // above), at 2 samples/symbol. tx_dibit is only consulted on the second sample of each pair,
-// once a full symbol's worth of matched-filter history is ready.
+// once a full symbol of matched-filter history is ready.
 void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample, uint8_t tx_dibit) {
-    // Apply the current gain first, then let the AGC measure what actually
+    // Apply the current gain first, then let the AGC measure what
     // came out: its own output power, which closes the loop. The squared
     // sample is a crude instantaneous power estimate; agc_update's own
     // attack/release shifts do the actual smoothing, and because attack is

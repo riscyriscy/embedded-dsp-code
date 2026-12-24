@@ -4,6 +4,7 @@
  * i.e. x^4 + x^3 + 1, which is primitive, so the period must be 15); the m-sequence autocorrelation property (-1 at every
  * non-zero shift); a correlation computed from the definition. */
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include "check.h"
 #include "hb_dsss.h"
@@ -35,6 +36,9 @@ int main(void) {
     }
     /* the all-zero state is a lock-up state (not a sequence): seed 0 never leaves it */
     { lfsr_t l = { 0 }; int ones = 0; for (int t = 0; t < 100; t++) ones += lfsr_next_chip(&l); CHECK(ones == 0 && l.state == 0, "seed 0 locks up: all-zero output forever"); }
+    /* lfsr_init() never leaves the register in the lock-up state */
+    for (int seed = 0; seed < 256; seed++) { lfsr_t l; lfsr_init(&l, (uint8_t)seed); CHECK(l.state != 0 && l.state <= 15, "lfsr_init(%d) gives state %d", seed, l.state); }
+    { lfsr_t l; lfsr_init(&l, 9); CHECK(l.state == 9, "a nonzero seed is kept"); }
     /* the register stays a 4-bit value */
     { lfsr_t l = { 1 }; int ok = 1; for (int t = 0; t < 100; t++) { lfsr_next_chip(&l); if (l.state > 15) ok = 0; } CHECK(ok, "state stays within 4 bits"); }
 
@@ -106,11 +110,15 @@ int main(void) {
             int32_t err = dll_chip_error(rx_e, rx_l, pn, LEN);
             /* closed form from R: early = R(d+1) (shift of the replica by +1 vs the delayed input), late = R(d-1) */
             int ae = d + 1 < 0 ? -(d + 1) : d + 1, al = d - 1 < 0 ? -(d - 1) : d - 1;
-            int want = (R[ae] - R[al]) * (LEN / PER);
+            int want = (abs(R[ae]) - abs(R[al])) * (LEN / PER);
             CHECK(err == want, "delay %+d samples: early-late error %d, closed form %d", d, (int)err, want);
             if (d > 0) CHECK(err < 0, "received code late by %d: error must be negative (comment: negative means shift the local code later), got %d", d, (int)err);
             if (d < 0) CHECK(err > 0, "received code early by %d: error must be positive (shift earlier), got %d", -d, (int)err);
             if (d == 0) CHECK(err == 0, "aligned: error is zero, got %d", (int)err);
+            /* a data bit of 1 inverts every received chip and must not invert the error */
+            int8_t ne[LEN], nl[LEN];
+            for (int i = 0; i < LEN; i++) { ne[i] = (int8_t)-rx_e[i]; nl[i] = (int8_t)-rx_l[i]; }
+            CHECK(dll_chip_error(ne, nl, pn, LEN) == err, "delay %+d: error changes with the data bit", d);
             /* the listing never says how the two arrays are produced: if "early_corr_chips" means the received stream
              * sampled early (rx advanced) instead of the replica advanced, the sign convention in its comment flips. */
             if (d == 1) { int32_t flipped = dll_chip_error(rx_l, rx_e, pn, LEN); CHECK(flipped == -err && flipped > 0, "swapping the early/late arrays flips the sign (%d vs %d): the comment's sign convention depends on the caller", (int)flipped, (int)err); }

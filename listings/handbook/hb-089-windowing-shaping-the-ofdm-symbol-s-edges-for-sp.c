@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / Windowing: shaping the OFDM symbol's edges for spectral containment
- * Listing 90 of 122 (index 89, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 90 of 126 (index 89, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h | Checked by: tests/test_D_ofdm.c: cyclic suffix written, prefix head and suffix on 0.5(1-cos(pi (i+1/2)/W)), FFT samples untouched, overlapped edges sum to 1
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

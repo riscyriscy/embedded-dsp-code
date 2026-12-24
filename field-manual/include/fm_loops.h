@@ -1,4 +1,4 @@
-/* Loop-gain quantization macro and ppm->NCO offset helper.
+/* Loop-gain quantization macro and carrier-offset helpers.
  * Source: Field Manual, Chapter 6. */
 #ifndef FM_LOOPS_H
 #define FM_LOOPS_H
@@ -21,6 +21,7 @@
     ((int32_t)((ki) * PHASE_WORDS_PER_RAD / ((kd) * (sps)) * 65536.0 + 0.5))
 
 /* ---- function prototypes / shared state ---- */
-uint32_t ppm_to_phase_inc_offset(float f_c, float ppm, float f_s);
+float carrier_offset_hz(float rf_hz, float ppm);
+uint32_t nco_trim_for_offset(float offset_hz, float f_s);
 
 #endif /* FM_LOOPS_H */

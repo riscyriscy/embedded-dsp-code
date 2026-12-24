@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 13: OFDM and Multicarrier Modulation / The core mechanism: IFFT at TX, FFT at RX
- * Listing 84 of 122 (index 83, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 84 of 126 (index 83, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_ofdm.c include/hb_ofdm.h (needs src/hb_qpsk.c, src/hb_fft.c) | Checked by: tests/test_D_ofdm.c: ifft vs naive IDFT, round trip N=2048, modulate vs IDFT of Gray QPSK, bit packing, TX->RX dibits
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -37,6 +37,22 @@ void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n) {
     }
 }
 
+// Subcarrier map. FFT bin k is frequency index k below n/2 and k - n from there up. The DC
+// carrier and the band edges stay empty: DC collects the receiver's offset and LO leakage, and
+// the edges give the analog filters room to roll off. Valid for power-of-two n from 64 up.
+#define OFDM_USED(n)  ((n) * 13 / 32)   // carriers -used..-1 and 1..used (26 of them at n = 64)
+#define PILOT_SPACING 4                 // divides 2 * used, so both band edges hold a pilot
+#define PILOT_VALUE   23170.0f          // the known symbol every pilot carrier sends
+
+typedef enum { SC_NULL, SC_PILOT, SC_DATA } sc_type_t;
+
+sc_type_t ofdm_subcarrier_type(int k, int n) {
+    int f = (k < n / 2) ? k : k - n;
+    int used = OFDM_USED(n);
+    if (f == 0 || f > used || f < -used) return SC_NULL;
+    return ((f + used) % PILOT_SPACING == 0) ? SC_PILOT : SC_DATA;
+}
+
 // freq_domain_scratch is supplied by the caller, not a local array, so its
 // OFDM_MAX_SUBCARRIERS * 8 bytes = 16 KB lives where the caller chooses (typically a
 // static buffer declared once, as Chapter 4's Lab 0 does for its FFT buffers) instead of
@@ -45,15 +61,21 @@ void ifft(complex_t *freq_domain_in, complex_t *time_domain_out, int n) {
 // concurrent caller its own buffer.
 void ofdm_modulate_symbol(uint8_t *bits, int num_subcarriers,
                             complex_t *freq_domain_scratch, complex_t *time_domain_out) {
+    int d = 0;   // data carriers filled so far: 38 at num_subcarriers = 64, so 76 bits
     for (int k = 0; k < num_subcarriers; k++) {
-        // Packed 2 bits per subcarrier, 4 subcarriers per byte, LSB-first within the byte:
-        // bits[k/4] selects the byte, (k%4)*2 selects which 2-bit field within it. This is
-        // NOT "bits[k] is the k-th bit"; it's an explicit packing convention, worth stating
-        // outright since the indexing alone doesn't make that obvious.
-        uint8_t dibit = (bits[k / 4] >> ((k % 4) * 2)) & 0x3;
-        iq_sample_t sym = qpsk_modulate_symbol(dibit);
-        freq_domain_scratch[k].re = sym.i;
-        freq_domain_scratch[k].im = sym.q;
+        complex_t x = { 0.0f, 0.0f };                      // null carriers stay at zero
+        sc_type_t type = ofdm_subcarrier_type(k, num_subcarriers);
+        if (type == SC_PILOT) {
+            x.re = PILOT_VALUE;
+        } else if (type == SC_DATA) {
+            // 4 dibits per byte, LSB first: data carrier d takes byte d/4, field d%4.
+            uint8_t dibit = (bits[d / 4] >> ((d % 4) * 2)) & 0x3;
+            iq_sample_t sym = qpsk_modulate_symbol(dibit);
+            x.re = sym.i;
+            x.im = sym.q;
+            d++;
+        }
+        freq_domain_scratch[k] = x;
     }
     // IFFT: frequency bins -> time samples, including the 1/N scaling factor. Also
     // conjugates freq_domain_scratch in place (ifft()'s own note above); nothing here

@@ -152,12 +152,11 @@ int main(void) {
         /* (3) sign convention: reversing the rotation direction flips every decision; exactly zero deviation decides 0 */
         { fm_demod_t d = { 0, 0 }; int ones = 0; double ph = 0; for (int n = 0; n < 40; n++) { ph -= 0.2; ones += gfsk_decide_bit(&d, (int32_t)lround(20000 * cos(ph)), (int32_t)lround(20000 * sin(ph))); } CHECK(ones == 0, "negative frequency deviation -> 0 (got %d ones)", ones); }
         { fm_demod_t d = { 0, 0 }; int ones = 0; for (int n = 0; n < 40; n++) ones += gfsk_decide_bit(&d, 20000, 0); CHECK(ones == 0, "zero deviation (unmodulated carrier) decides 0 (ties go to 0)"); }
-        /* fm_demod_process() returns cross >> 16, and the bit decision is > 0: a weak positive deviation is shifted down to 0.
-         * With h = 0.5 at 8 samples/bit (0.196 rad/sample) a 1 survives only if A^2 sin(0.196) / 65536 >= 1, i.e. A >= ~580 counts. */
+        /* fm_demod_process() divides out the level, so a weak signal decides like a strong one, down to the squelch at 64 counts */
         { fm_demod_t d = { 0, 0 }; int ones = 0; double ph = 0; for (int n = 0; n < 40; n++) { ph += 0.196; ones += gfsk_decide_bit(&d, (int32_t)lround(400 * cos(ph)), (int32_t)lround(400 * sin(ph))); }
-          CHECK(ones == 0, "amplitude 400 (1.2%% of full scale): positive deviation is lost in the >>16 -> every '1' decided as 0 (%d ones)", ones);
-          fm_demod_t e = { 0, 0 }; int ones2 = 0; ph = 0; for (int n = 0; n < 40; n++) { ph += 0.196; ones2 += gfsk_decide_bit(&e, (int32_t)lround(800 * cos(ph)), (int32_t)lround(800 * sin(ph))); }
-          CHECK(ones2 > 30, "amplitude 800 is above the dead zone (%d ones of 40)", ones2); }
+          CHECK(ones > 36, "amplitude 400 (1.2%% of full scale) still decides ones (%d of 40)", ones);
+          fm_demod_t e = { 0, 0 }; int ones2 = 0; ph = 0; for (int n = 0; n < 40; n++) { ph += 0.196; ones2 += gfsk_decide_bit(&e, (int32_t)lround(40 * cos(ph)), (int32_t)lround(40 * sin(ph))); }
+          CHECK(ones2 == 0, "amplitude 40 is below the squelch (%d ones of 40)", ones2); }
     }
     TEST_DONE("test_D_ble");
 }

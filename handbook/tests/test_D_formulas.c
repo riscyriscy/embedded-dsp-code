@@ -41,5 +41,12 @@ int main(void) {
     /* ---- prose in the same chapter: quarter-wave monopole lengths ---- */
     CHECK_NEAR(299792458.0 / (4.0 * 2.4e9) * 1000.0, 31.2, 0.1, "quarter wave at 2.4 GHz is ~31 mm (Chapter 19 Key Lessons)");
     CHECK_NEAR(299792458.0 / (4.0 * 915e6) * 1000.0, 81.9, 0.1, "quarter wave at 915 MHz is ~82 mm");
+    {   /* IIP3 cascade: 20 dB LNA (-8 dBm) into a +10 dBm mixer, two -30 dBm interferers */
+        double p1 = pow(10, -8 / 10.0), p2 = pow(10, 10 / 10.0), g1 = 100.0;
+        double tot = 10 * log10(1.0 / (1.0 / p1 + g1 / p2));
+        CHECK_NEAR(tot, -12.1, 0.05, "cascaded IIP3");
+        CHECK_NEAR(3 * -30.0 - 2 * tot, -65.7, 0.1, "IM3 with the mixer");
+        CHECK_NEAR(-77.7 - (3 * -30.0 - 2 * tot) - 10.0, -22.0, 0.1, "margin with the mixer");
+    }
     TEST_DONE("test_D_formulas");
 }

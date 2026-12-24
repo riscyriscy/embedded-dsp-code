@@ -12,6 +12,7 @@
 typedef struct { uint8_t state; } lfsr_t;   // 4-bit example; real PN sequences use longer registers
 
 /* ---- function prototypes / shared state ---- */
+void lfsr_init(lfsr_t *l, uint8_t seed);
 uint8_t lfsr_next_chip(lfsr_t *l);
 void dsss_spread_bit(lfsr_t *pn, uint8_t data_bit, int chip_ratio, int8_t *chips_out);
 int32_t dsss_despread_bit(lfsr_t *pn, int8_t *received_chips, int chip_ratio);

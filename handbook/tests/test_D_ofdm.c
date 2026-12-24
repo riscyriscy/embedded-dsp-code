@@ -78,12 +78,19 @@ int main(void) {
     {
         int n = 64; uint8_t bits[16];
         for (int b = 0; b < 16; b++) bits[b] = (uint8_t)(lcg_next() >> 3);
+        /* independent description of the map and the packing: bins 0 and 27..37 empty, a pilot where the signed frequency
+         * plus 26 is a multiple of 4, data elsewhere; data carrier d takes stream bits 2d and 2d+1, LSB first. */
+        int d = 0, npil = 0, nnull = 0;
         for (int k = 0; k < n; k++) {
-            /* independent description of the packing: the packed stream is LSB-first, bit number m = byte m/8, bit m%8;
-             * subcarrier k takes stream bits 2k (low bit of the dibit) and 2k+1 (high bit). */
-            int b0 = (bits[(2 * k) / 8] >> ((2 * k) % 8)) & 1, b1 = (bits[(2 * k + 1) / 8] >> ((2 * k + 1) % 8)) & 1;
-            Xd[k] = qpsk_ref(b0 | (b1 << 1));
+            int f = k < 32 ? k : k - 64;
+            if (f == 0 || f > 26 || f < -26) { Xd[k] = 0; nnull++; }
+            else if ((f + 26) % 4 == 0)      { Xd[k] = 23170.0; npil++; }
+            else {
+                int b0 = (bits[(2 * d) / 8] >> ((2 * d) % 8)) & 1, b1 = (bits[(2 * d + 1) / 8] >> ((2 * d + 1) % 8)) & 1;
+                Xd[k] = qpsk_ref(b0 | (b1 << 1)); d++;
+            }
         }
+        CHECK(d == 38 && npil == 14 && nnull == 12, "n = 64: 38 data, 14 pilot, 12 null carriers (got %d, %d, %d)", d, npil, nnull);
         naive_dft(Xd, Rd, n, +1);
         ofdm_modulate_symbol(bits, n, scratch, ys);
         double e = 0; for (int k = 0; k < n; k++) { double d = cabs(cd(ys[k]) - Rd[k]); if (d > e) e = d; }
@@ -92,7 +99,8 @@ int main(void) {
         fft(ys, zs, n);
         int wrong = 0;
         for (int k = 0; k < n; k++) {
-            int dibit = (cd(zs[k]) != 0) ? ((creal(Xd[k]) < 0) ? 2 : 0) | ((cimag(Xd[k]) < 0) ? 1 : 0) : 0;
+            if (ofdm_subcarrier_type(k, n) != SC_DATA) continue;
+            int dibit = ((creal(Xd[k]) < 0) ? 2 : 0) | ((cimag(Xd[k]) < 0) ? 1 : 0);
             int got = ((zs[k].re < 0) ? 2 : 0) | ((zs[k].im < 0) ? 1 : 0);
             if (got != dibit) wrong++;
         }
@@ -159,12 +167,13 @@ int main(void) {
                 int wrong = 0;
                 for (int k = 0; k < n; k++) {
                     /* the equalized point's quadrant must match the transmitted one */
+                    if (ofdm_subcarrier_type(k, n) != SC_DATA) continue;
                     complex_t q = equalize_subcarrier(xs[k], cf(Hk[k]));
                     int tx_d = ((creal(Rd[k]) < 0) ? 2 : 0) | ((cimag(Rd[k]) < 0) ? 1 : 0);
                     int rx_d = ((q.re < 0) ? 2 : 0) | ((q.im < 0) ? 1 : 0);
                     if (tx_d != rx_d) wrong++;
                 }
-                CHECK(wrong == 0, "with CP: all %d QPSK subcarriers decoded correctly through a 4-tap multipath channel (%d wrong)", n, wrong);
+                CHECK(wrong == 0, "with CP: every QPSK data carrier of %d bins decoded correctly through a 4-tap multipath channel (%d wrong)", n, wrong);
             } else {
                 CHECK(e_eq > 0.05 * pkX, "negative control: WITHOUT a CP the same equalizer must NOT recover X (max err %g vs |X| %g)", e_eq, pkX);
             }
@@ -184,63 +193,101 @@ int main(void) {
         CHECK(worst < 1e-5, "equalize_subcarrier == received / H (relative error %g)", worst);
         complex_t zero = { 0.0f, 0.0f }, one = { 1.0f, 0.0f };
         complex_t q = equalize_subcarrier(one, zero);
-        CHECK(!isfinite(q.re) || !isfinite(q.im), "H = 0 (deep null) gives a non-finite result: the equalizer has no guard (got %g,%g)", q.re, q.im);
+        CHECK(q.re == 0.0f && q.im == 0.0f, "H = 0 (deep null) returns 0, an erasure (got %g,%g)", q.re, q.im);
+        complex_t weak = { 0.02f, 0.0f };
+        q = equalize_subcarrier(one, weak);
+        CHECK_NEAR(q.re, 50.0, 1e-3, "|H| = 0.02 is above the floor and still divides");
     }
 
-    /* ===================== HB[87] comb-pilot channel estimate ===================== */
+    /* ===================== HB[87] comb-pilot channel estimate over the carrier map ===================== */
     {
-        int n = 64; static complex_t rxs[NMAX], pil[NMAX], est[NMAX];
+        int n = 64, used = 26; static complex_t rxs[NMAX], pil[NMAX], est[NMAX];
         double complex a0 = 0.8 + 0.3 * I, slope = (0.004 - 0.002 * I);
         double complex H[NMAX];
         for (int k = 0; k < n; k++) {
-            H[k] = a0 + slope * k;                                    /* channel exactly linear in k */
-            pil[k] = cf(qpsk_ref((k / 8) & 3) / 23170.0);              /* known pilot symbols (unit magnitude * sqrt2) */
-            double complex data = qpsk_ref((k * 7 + 1) & 3) / 23170.0;
-            rxs[k] = cf(H[k] * ((k % PILOT_SPACING == 0) ? cd(pil[k]) : data));
+            int f = k < 32 ? k : k - 64;
+            H[k] = a0 + slope * f;                                    /* channel exactly linear in frequency */
+            pil[k] = cf(1.0);
+            rxs[k] = cf(H[k] * (ofdm_subcarrier_type(k, n) == SC_PILOT ? 1.0 : qpsk_ref((k * 7 + 1) & 3) / 23170.0));
             est[k].re = 9999.0f; est[k].im = 9999.0f;                 /* sentinel */
         }
         estimate_channel_comb_pilots(rxs, pil, est, n);
-        double e = 0; int last_pilot = ((n - 1) / PILOT_SPACING) * PILOT_SPACING;   /* 56 */
-        for (int k = 0; k <= last_pilot; k++) { double d = cabs(cd(est[k]) - H[k]); if (d > e) e = d; }
-        CHECK(e < 1e-5, "pilot estimates and linear interpolation between pilots are exact for a linear channel (max err %g)", e);
-        /* the subcarriers after the last pilot get the last pilot's estimate, whatever the buffer held before */
-        int tail_ok = 1; for (int k = last_pilot + 1; k < n; k++) if (est[k].re != est[last_pilot].re || est[k].im != est[last_pilot].im) tail_ok = 0;
-        CHECK(tail_ok, "the %d subcarriers after the last pilot (k=%d..%d) hold the last pilot's estimate", PILOT_SPACING - 1, last_pilot + 1, n - 1);
-        {
-            /* a receiver that equalizes all subcarriers from a zero-initialised estimate buffer gets finite values everywhere */
-            static complex_t est0[NMAX]; memset(est0, 0, sizeof est0);
-            estimate_channel_comb_pilots(rxs, pil, est0, n);
-            int finite = 1; for (int k = 0; k < n; k++) { complex_t q = equalize_subcarrier(rxs[k], est0[k]); if (!isfinite(q.re) || !isfinite(q.im)) finite = 0; }
-            CHECK(finite, "every one of the %d subcarriers equalizes to a finite value", n);
-            /* a non-multiple-of-8 size exercises the general tail formula */
-            for (int k = 0; k < 60; k++) { est[k].re = 9999.0f; est[k].im = 9999.0f; }
-            estimate_channel_comb_pilots(rxs, pil, est, 60);
-            CHECK(est[59].re == est[56].re && est[57].im == est[56].im && est[56].re != 9999.0f, "N = 60: pilots at 0..56, tail 57..59 held");
-            /* and sizes where the last subcarrier is itself a pilot (N = 9, 57) or the only pilot is k = 0 (N = 1, 5, 8) */
-            static const int sizes[] = { 1, 5, 8, 9, 57 };
-            for (unsigned z = 0; z < sizeof sizes / sizeof *sizes; z++) {
-                int nn = sizes[z], lp = ((nn - 1) / PILOT_SPACING) * PILOT_SPACING, ok = 1;
-                for (int k = 0; k < nn; k++) { est[k].re = 9999.0f; est[k].im = 9999.0f; }
-                estimate_channel_comb_pilots(rxs, pil, est, nn);
-                for (int k = 0; k < nn; k++) if (est[k].re == 9999.0f && est[k].im == 9999.0f) ok = 0;
-                for (int k = lp + 1; k < nn; k++) if (est[k].re != est[lp].re || est[k].im != est[lp].im) ok = 0;
-                CHECK(ok, "N = %d: every subcarrier receives an estimate, tail after pilot %d held", nn, lp);
-            }
+        double e = 0; int untouched = 1;
+        for (int k = 0; k < n; k++) {
+            int f = k < 32 ? k : k - 64;
+            if (f >= -used && f <= used) { double d = cabs(cd(est[k]) - H[k]); if (d > e) e = d; }
+            else if (est[k].re != 9999.0f) untouched = 0;
         }
-        /* and a frequency-selective channel: result must equal linear interpolation between the true pilot gains */
+        CHECK(e < 1e-5, "pilots and interpolation are exact for a linear channel, DC included (max err %g)", e);
+        CHECK(untouched, "bins outside -26..26 are not written");
+        /* a frequency-selective channel: the estimate is the linear interpolation of the true pilot gains */
         double complex h2[4] = { 1.0, 0.5 * cexp(I * PI_D / 3), 0.3 * cexp(-I * PI_D / 5), 0.2 };
-        for (int k = 0; k < n; k++) { H[k] = 0; for (int l = 0; l < 4; l++) H[k] += h2[l] * cexp(-I * 2 * PI_D * k * l / n); rxs[k] = cf(H[k] * cd(pil[k])); }
+        for (int k = 0; k < n; k++) { H[k] = 0; for (int l = 0; l < 4; l++) H[k] += h2[l] * cexp(-I * 2 * PI_D * k * l / n); rxs[k] = cf(H[k]); }
         estimate_channel_comb_pilots(rxs, pil, est, n);
         double e2 = 0, e_vs_truth = 0;
-        for (int k = 0; k < last_pilot; k++) {
-            int k0 = (k / 8) * 8; double fr = (double)(k - k0) / 8.0;
-            double complex ref = H[k0] + fr * (H[k0 + 8] - H[k0]);
-            double d = cabs(cd(est[k]) - ref); if (d > e2) e2 = d;
-            double dt = cabs(cd(est[k]) - H[k]); if (dt > e_vs_truth) e_vs_truth = dt;
+        for (int f = -used; f <= used; f++) {
+            int f0 = -used + ((f + used) / 4) * 4, f1 = f0 + 4 > used ? used : f0 + 4;
+            double fr = (double)(f - f0) / 4.0;
+            double complex ref = H[(f0 + n) % n] + fr * (H[(f1 + n) % n] - H[(f0 + n) % n]);
+            double d = cabs(cd(est[(f + n) % n]) - ref); if (d > e2) e2 = d;
+            double dt = cabs(cd(est[(f + n) % n]) - H[(f + n) % n]); if (dt > e_vs_truth) e_vs_truth = dt;
         }
-        CHECK(e2 < 1e-5, "frequency-selective channel: estimate == linear interpolation of the true pilot gains (max err %g)", e2);
-        printf("  [info] comb-pilot interpolation error vs true 4-tap channel: max %.4f (|H| up to ~1.7)\n", e_vs_truth);
-        CHECK(e_vs_truth > 0.001, "interpolation error vs the true channel is real for a 4-tap channel at spacing 8: max %g (the prose says wider pilot spacing needs a flatter channel)", e_vs_truth);
+        CHECK(e2 < 1e-5, "estimate == linear interpolation of the true pilot gains (max err %g)", e2);
+        printf("  [info] comb-pilot interpolation error vs true 4-tap channel: max %.4f\n", e_vs_truth);
+        CHECK(e_vs_truth > 0.001 && e_vs_truth < 0.2, "interpolation error against the true channel: %g", e_vs_truth);
+    }
+
+    /* ===================== symbol timing from the CP, then the whole receive path ===================== */
+    {
+        int n = 64, cp = 16, search = 2 * (64 + 16);
+        static complex_t sym[NMAX], one[NMAX], stream[NMAX], Y[NMAX], est[NMAX], pil[NMAX], blk[NMAX];
+        for (int k = 0; k < n; k++) pil[k] = cf(23170.0);
+        double complex h[3] = { 1.0, 0.35 * cexp(I * PI_D / 3), 0.15 };
+        int worst_late = 0, worst_early = 0, total_wrong = 0;
+        for (int trial = 0; trial < 50; trial++) {
+            uint8_t bits[2][10];
+            for (int s2 = 0; s2 < 2; s2++) for (int b = 0; b < 10; b++) bits[s2][b] = (uint8_t)(lcg_next() >> 3);
+            int lead = 3 + (int)(lcg_next() % 60);                  /* unknown start of the burst */
+            double eps = 0.3 * frand();                             /* CFO in carrier spacings */
+            static double complex tx[NMAX], rx[NMAX];
+            for (int i = 0; i < NMAX; i++) tx[i] = 0;
+            for (int s2 = 0; s2 < 2; s2++) {
+                ofdm_modulate_symbol(bits[s2], n, scratch, sym);
+                add_cyclic_prefix(sym, n, cp, one);
+                for (int i = 0; i < n + cp; i++) tx[lead + s2 * (n + cp) + i] = cd(one[i]);
+            }
+            for (int i = 0; i < NMAX; i++) {
+                rx[i] = 0;
+                for (int l = 0; l < 3; l++) if (i - l >= 0) rx[i] += h[l] * tx[i - l];
+                rx[i] *= cexp(I * 2 * PI_D * eps * i / n);
+                rx[i] += 8.0 * (frand() + I * frand());             /* noise, about 30 dB down */
+                stream[i] = cf(rx[i]);
+            }
+            int d = ofdm_symbol_timing(stream, lead + cp + 8, n, cp);   /* search up to just past the first symbol */
+            (void)search;
+            if (d - lead > worst_late) worst_late = d - lead;
+            if (lead - d > worst_early) worst_early = lead - d;
+            complex_t corr = cfo_estimate_from_cp(&stream[d], n, cp);
+            float per_sample = (float)(atan2((double)corr.im, (double)corr.re) / n);
+            for (int i = 0; i < n; i++) blk[i] = stream[d + cp - 2 + i];   /* FFT window 2 samples early */
+            cfo_correct(blk, n, per_sample);
+            fft(blk, Y, n);
+            estimate_channel_comb_pilots(Y, pil, est, n);
+            int dn = 0;
+            for (int k = 0; k < n; k++) {
+                if (ofdm_subcarrier_type(k, n) != SC_DATA) continue;
+                complex_t q = equalize_subcarrier(Y[k], est[k]);
+                int sent = (bits[0][dn / 4] >> ((dn % 4) * 2)) & 3;
+                int got = ((q.re < 0) ? 2 : 0) | ((q.im < 0) ? 1 : 0);
+                iq_sample_t ref = qpsk_modulate_symbol((uint8_t)sent);
+                int want = ((ref.i < 0) ? 2 : 0) | ((ref.q < 0) ? 1 : 0);
+                if (got != want) total_wrong++;
+                dn++;
+            }
+        }
+        printf("  [info] CP timing over 50 bursts: at most %d samples late, %d early; %d wrong carriers\n", worst_late, worst_early, total_wrong);
+        CHECK(worst_late <= 3 && worst_early <= 1, "timing estimate within the channel spread of the true start (late %d, early %d)", worst_late, worst_early);
+        CHECK(total_wrong == 0, "timing, CFO, comb pilots and equalizer together decode every data carrier (%d wrong)", total_wrong);
     }
 
     /* ===================== HB[85] CFO estimate from the cyclic prefix ===================== */
@@ -304,8 +351,9 @@ int main(void) {
     /* ===================== HB[88] PAPR and hard clipping ===================== */
     {
         int n = 64; uint8_t bits[16];
-        memset(bits, 0, sizeof bits);                               /* every subcarrier carries the same QPSK point */
-        ofdm_modulate_symbol(bits, n, scratch, ys);
+        for (int k = 0; k < n; k++) { scratch[k].re = 1.0f; scratch[k].im = 0.0f; }   /* every carrier in phase */
+        (void)bits;
+        ifft(scratch, ys, n);
         double p = papr_db(ys, n);
         CHECK_NEAR(p, 10.0 * log10((double)n), 1e-3, "all subcarriers in phase: PAPR = N exactly (prose: 10 log10 N)");
         CHECK(p > 18.0 && p < 18.1, "N=64 worst case is 18.06 dB (prose: 18.1 dB), got %.4f", p);
@@ -329,7 +377,7 @@ int main(void) {
         }
         CHECK(over == 0, "no clipped sample exceeds the ceiling (%d do)", over);
         CHECK(changed_below == 0, "samples already below the ceiling are untouched (%d changed)", changed_below);
-        CHECK(clipped > 0, "test symbol actually exercises the clipper (%d of %d samples clipped)", clipped, n);
+        CHECK(clipped > 0, "test symbol exercises the clipper (%d of %d samples clipped)", clipped, n);
         CHECK(worst_phase < 1e-6, "clipping preserves phase (worst sin(angle) %g)", worst_phase);
         CHECK(p_after < p_before - 0.5, "clipping lowers PAPR: %.2f dB -> %.2f dB", p_before, p_after);
         /* in-band distortion: the FFT of the clipped symbol no longer equals the transmitted subcarriers */

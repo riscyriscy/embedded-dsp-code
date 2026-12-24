@@ -1,6 +1,6 @@
 /*
- * Embedded DSP Field Manual, Chapter 2: Filters You Ship / Three filters that don't need a design tool
- * Listing 14 of 64 (index 13, counting from 0 in book order), exactly as it appears in the book.
+ * Embedded DSP Field Manual, Chapter 2: Filters You Ship / Three filters that do not need a design tool
+ * Listing 14 of 69 (index 13, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_simple_filters.h src/fm_simple_filters.c | Checked by: tests/test_filters.c (DC blocker removes positive and negative DC; vs double-precision reference)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -30,20 +30,36 @@ int32_t one_pole_lpf_process(one_pole_lpf_t *f, int32_t x) {
     return f->state;
 }
 
-// Notch: a biquad tuned to null one frequency - the standard fix for 50/60 Hz mains
-// hum. Higher Q rejects more precisely but settles slower and is pickier about the
-// exact frequency being right. Same biquad_q15_t this chapter already ships (above) -
-// this just computes a different set of coefficients for it, in Q2.14, the same
-// FLOAT_TO_Q2_14 quantization as the Butterworth example above.
-void design_notch_biquad(biquad_q15_t *bq, float f0_hz, float fs_hz, float q) {
-    float w0 = 2.0f * 3.14159265f * f0_hz / fs_hz;
-    float alpha = sinf(w0) / (2.0f * q);
-    float cos_w0 = cosf(w0);
-    float a0 = 1.0f + alpha;
-    bq->b0 = FLOAT_TO_Q2_14(1.0f / a0);
-    bq->b1 = FLOAT_TO_Q2_14((-2.0f * cos_w0) / a0);
-    bq->b2 = FLOAT_TO_Q2_14(1.0f / a0);
-    bq->a1 = FLOAT_TO_Q2_14((-2.0f * cos_w0) / a0);
-    bq->a2 = FLOAT_TO_Q2_14((1.0f - alpha) / a0);
-    bq->z1 = bq->z2 = 0;
+// Notch: null one frequency, the standard fix for 50/60 Hz mains hum. Q2.14 is too coarse for
+// this: at low f0/fs the poles and zeros sit so close to z = 1 that rounding moves them, and a
+// notch can end up amplifying. So the notch gets Q2.30 coefficients, Direct Form I, a 64-bit
+// sum (SMLAL on Cortex-M), and 14 extra fraction bits in the output history.
+typedef struct {
+    int32_t b0, b1, b2, a1, a2;   // Q2.30, a0 normalized to 1
+    int32_t x1, x2;               // last two inputs
+    int32_t y1, y2;               // last two outputs, 14 extra fraction bits
+} notch_q30_t;
+
+void design_notch_biquad(notch_q30_t *n, float f0_hz, float fs_hz, float q) {
+    double w0 = 2.0 * 3.14159265358979323846 * f0_hz / fs_hz;   // double: init time only
+    double a0 = 1.0 + sin(w0) / (2.0 * q);
+    double one = (double)(1 << 30);
+    n->b0 = n->b2 = (int32_t)lrint(one / a0);
+    n->b1 = n->a1 = (int32_t)lrint(one * (-2.0 * cos(w0)) / a0);
+    n->a2 = (int32_t)lrint(one * (2.0 - a0) / a0);
+    n->x1 = n->x2 = n->y1 = n->y2 = 0;
+}
+
+int16_t notch_process(notch_q30_t *n, int16_t x) {
+    int64_t ff = (int64_t)n->b0 * x + (int64_t)n->b1 * n->x1 + (int64_t)n->b2 * n->x2;
+    int64_t acc = ff * 16384 - (int64_t)n->a1 * n->y1 - (int64_t)n->a2 * n->y2;
+    int64_t y = (acc + (1 << 29)) >> 30;
+    if (y > (1 << 30)) y = 1 << 30;          // keeps the next sum inside 64 bits
+    if (y < -(1 << 30)) y = -(1 << 30);
+    n->x2 = n->x1;  n->x1 = x;
+    n->y2 = n->y1;  n->y1 = (int32_t)y;
+    int64_t out = (y + (1 << 13)) >> 14;
+    if (out > 32767) out = 32767;
+    if (out < -32768) out = -32768;
+    return (int16_t)out;
 }

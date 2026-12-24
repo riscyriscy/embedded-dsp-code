@@ -16,13 +16,12 @@
 // not recomputed at runtime. 256 entries matches quadrature_mix's 8-bit index (phase_acc's
 // top 8 bits); a finer table (more entries) trades flash/RAM for less phase-quantization
 // error, exactly the same table-size-vs-precision tradeoff as any other LUT in this book.
-// Same rule as nco_table_init() above (round(32768 * x), clamped to the Q15 maximum 32767),
-// so both versions hold identical values.
-static const int16_t cos_table[256] = { /* round(32768 * cos(2*pi*i/256)), max 32767 */ };
-static const int16_t sin_table[256] = { /* round(32768 * sin(2*pi*i/256)), max 32767 */ };
+// design_nco_table.py in the Field Manual, Chapter 5, writes nco_table.h. It scales by
+// 32767, so an entry can differ by one LSB from nco_table_init() above.
+#include "nco_table.h"
 #endif
 
-// phase_inc is what actually sets the NCO's output frequency: phase_acc is a uint32_t
+// phase_inc sets the NCO's output frequency: phase_acc is a uint32_t
 // representing one full circle as the entire 0..2^32-1 range (Chapter 11's Costas loop relies
 // on this exact convention), so advancing it by phase_inc every sample completes a full
 // cycle every 2^32 / phase_inc samples. Solving for the phase_inc that gives a desired

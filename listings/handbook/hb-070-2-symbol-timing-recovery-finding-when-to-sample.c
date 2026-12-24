@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 11: Digital Demodulation In Depth / 2. Symbol timing recovery: finding when to sample
- * Listing 71 of 122 (index 70, counting from 0 in book order), as printed in the 1.0 edition of the book.
+ * Listing 71 of 126 (index 70, counting from 0 in book order), as printed in the 1.0 edition of the book.
  * Status: tested | Built as: include/hb_timing.h src/hb_timing.c | Checked by: tests/test_C_ch8_interp.c, tests/test_C_ch8_timing.c: S-curve sign and range, convention (larger mu = later)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  * In the book (November 2026), timing_interpolate_linear is replaced by a comment that points to Field Manual listing fm-032. The text below is the full listing, kept so the compiled module still matches it.
@@ -28,7 +28,7 @@ int32_t gardner_error(gardner_ted_t *t, int32_t mid, int32_t curr) {
     return (int32_t)(err >> 16);  // scale to your Q-format
 }
 
-// Linear interpolator: the piece that actually applies mu, producing a sample at
+// Linear interpolator: it applies mu, producing a sample at
 // fractional offset mu (Q15, 0..1) between two adjacent oversampled buffer entries.
 // A Farrow structure gives better accuracy at more multiplies; this is the minimum
 // version that closes the loop end to end. sample_a is the older sample.

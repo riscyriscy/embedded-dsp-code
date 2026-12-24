@@ -6,7 +6,8 @@
 
 static int run_tone(double hz) {
     int16_t blk[LAB0_N];
-    for (int n = 0; n < LAB0_N; n++) blk[n] = (int16_t)lrint(12000.0 * sin(2.0 * M_PI * hz * n / 8000.0));
+    /* Raw 12-bit ADC codes, as the DMA would deliver them: midscale 2048. */
+    for (int n = 0; n < LAB0_N; n++) blk[n] = (int16_t)(2048 + lrint(750.0 * sin(2.0 * M_PI * hz * n / 8000.0)));
     /* Peak-bin search replicated from process_block's output through the FFT buffer it leaves behind. */
     process_block(blk, LAB0_N);
     int peak = 1; float pm = 0;

@@ -7,7 +7,7 @@
 // this operates on genuine int16_t samples, not fir_filter_t's float design-time version.
 //
 // Zero-stuffing alone leaves the output about L times too quiet: only 1 sample in L
-// actually carries the real signal, and an ordinary unity-gain lowpass (what Chapter 2's
+// carries the real signal, and an ordinary unity-gain lowpass (what Chapter 2's
 // design tools produce by default) does nothing on its own to restore that. Scaling the
 // filtered result by L here undoes it, saturating rather than silently wrapping if that
 // would exceed int16_t's range.

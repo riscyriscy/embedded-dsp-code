@@ -1,8 +1,9 @@
 test_chain: 27 checks, 0 failed -> PASS
 test_diffq: 6 checks, 0 failed -> PASS
-test_dma: 9 checks, 0 failed -> PASS
-test_fec: 11 checks, 0 failed -> PASS
-test_filters: 93 checks, 0 failed -> PASS
+test_dma: 11 checks, 0 failed -> PASS
+test_fec: 20 checks, 0 failed -> PASS
+test_filters: 197 checks, 0 failed -> PASS
+test_gate: 8 checks, 0 failed -> PASS
 test_lab0: 5 checks, 0 failed -> PASS
-test_nco_qpsk: 614 checks, 0 failed -> PASS
+test_nco_qpsk: 620 checks, 0 failed -> PASS
 ALL VECTORS OK

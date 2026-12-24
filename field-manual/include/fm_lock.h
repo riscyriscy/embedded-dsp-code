@@ -18,6 +18,7 @@ typedef struct {
 } lock_detector_t;
 
 /* ---- function prototypes / shared state ---- */
+void lock_detector_init(lock_detector_t *ld, int32_t alpha_q15, int32_t threshold, int required_count);
 bool lock_detector_update(lock_detector_t *ld, int32_t error);
 
 #endif /* FM_LOCK_H */

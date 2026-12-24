@@ -3,7 +3,7 @@
  * REFERENCE ONLY: needs CMSIS-DSP (arm_math.h: q15_t, arm_rfft_instance_q15, arm_cfft_instance_q15, arm_rfft_init_q15,
  * arm_rfft_q15, arm_cfft_q15) and a LAB0_N definition supplied by Lab 0 (Chapter 4). Not part of any library build.
  * tests/test_B_cmsis_spy.c includes this file against a test-only stub (tests/shims/hb_B_arm_math_stub.h) to check that it
- * compiles and that the ifftFlag/bitReverseFlag arguments the comments describe are what is actually passed. */
+ * compiles and that the ifftFlag/bitReverseFlag arguments the comments describe are what is passed. */
 
 // Q15 counterpart to Lab 0's arm_rfft_fast_f32() call (Chapter 4): same LAB0_N, Q15 samples in,
 // what an actual FPU-less target runs in place of Lab 0's float path. The output buffer is NOT
@@ -22,7 +22,7 @@ static q15_t lab0_fft_out_q15[2 * LAB0_N];   // NOT LAB0_N: unlike arm_rfft_fast
                                           // on every version checked for this book, but confirm
                                           // the precise layout against arm_rfft_instance_q15's own
                                           // current documentation for your exact library version
-                                          // before indexing into it - not a number worth freezing
+                                          // before indexing into it - do not hard-code the number
                                           // into this book across every future CMSIS-DSP release.
 static arm_rfft_instance_q15 lab0_rfft_q15;
 
@@ -37,12 +37,12 @@ void lab0_q15_init(void) {
 void lab0_transform_q15(void) {
     arm_rfft_q15(&lab0_rfft_q15, lab0_buf_q15, lab0_fft_out_q15);
     // Every stage inside arm_rfft_q15() already shifted right by 1 bit internally - the same
-    // block-floating-point convention this chapter derived by hand in butterfly_q15() above,
+    // fixed per-stage scaling this chapter derived by hand in butterfly_q15() above,
     // applied here by the library instead. lab0_fft_out_q15 is the true spectrum divided down by
     // a fixed, known power of two, not the transform itself; CMSIS-DSP's own documentation gives
     // the exact bit count for LAB0_N. Left-shift back by that count before comparing a bin's
     // magnitude against a threshold in physical units - skip it and this is Appendix D's "FFT
-    // block-floating-point scale forgotten" bug, reproduced from a library call instead of
+    // scale factor forgotten" bug, reproduced from a library call instead of
     // hand-rolled code.
 }
 

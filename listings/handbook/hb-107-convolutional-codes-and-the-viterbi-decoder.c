@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Handbook, Chapter 21: Forward Error Correction (FEC) / Convolutional codes and the Viterbi decoder
- * Listing 108 of 122 (index 107, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 108 of 126 (index 107, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: src/hb_fec.c include/hb_fec.h | Checked by: tests/test_D_fec.c: branch metrics vs independent formula, erasure neutrality, traceback via the streaming harness, 24-bit burst with/without interleaver, soft-decision gain about 2 dB at BER 1e-3 (Monte-Carlo)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -10,9 +10,10 @@
 // is a better match, consistent with viterbi_acs_step's own "lower is better" convention.
 // The bit for any transition into `state` is fixed, state's own low bit (only one input bit
 // is ever consistent with a given target state); predecessor0 vs predecessor1 differ in the
-// other, older bits still feeding the generator polynomials, which is what actually changes
+// other, older bits still feeding the generator polynomials, which changes
 // the expected outputs between the two hypotheses.
-void expected_encoder_outputs(int predecessor_state, int input_bit, uint8_t *out0, uint8_t *out1) {
+void expected_encoder_outputs(int predecessor_state, int input_bit,
+                              uint8_t *out0, uint8_t *out1) {
     uint32_t shift_reg = ((uint32_t)predecessor_state << 1) | (input_bit & 1);
     *out0 = __builtin_parity(shift_reg & 0x4F);  // masks as in conv_encode_bit()
     *out1 = __builtin_parity(shift_reg & 0x6D);
@@ -35,7 +36,7 @@ void build_branch_metrics(int32_t branch_metrics[NUM_STATES][2], int32_t llr0, i
 }
 
 // Traceback: find whichever state has the best (lowest) cumulative path metric, then walk
-// backward following the recorded winner bits. The decoded bit at each step is simply that
+// backward following the recorded winner bits. The decoded bit at each step is that
 // step's state's own low bit (the same fact that fixes which input bit any transition into a
 // state must have used); the winner just says which predecessor to continue from for the step
 // before that. Callable after every ACS step once the buffer has filled once, not just

@@ -2,19 +2,25 @@
  * preamble_corr_t, preamble_correlate().  MIT License. */
 #include "hb_preamble.h"
 
-int32_t preamble_correlate(preamble_corr_t *c, const int32_t *known_preamble, int32_t new_sample) {
-    c->history[c->idx] = new_sample;
-    int32_t idx = c->idx;
-    int64_t corr = 0;
-    // idx walks backwards from the newest sample, so the newest sample meets
-    // the LAST preamble sample and the oldest meets known_preamble[0].
-    // known_preamble[] is in transmission order, which makes this a true
-    // correlation (indexed the other way it would be a FIR with those taps,
-    // not a matcher).
-    for (int i = 0; i < PREAMBLE_LEN; i++) {
-        corr += (int64_t)c->history[idx] * known_preamble[PREAMBLE_LEN-1-i];
-        idx = (idx == 0) ? PREAMBLE_LEN - 1 : idx - 1;
+// ref_i, ref_q: the preamble in transmission order. ref_energy: sum of ref_i^2 + ref_q^2.
+// Returns |correlation|^2 / (window energy * reference energy), from 0 to 1.
+float preamble_correlate(preamble_corr_t *c, const int16_t *ref_i, const int16_t *ref_q,
+                         int64_t ref_energy, int16_t in_i, int16_t in_q) {
+    int k = c->idx;
+    c->energy += (int64_t)in_i * in_i + (int64_t)in_q * in_q
+               - (int64_t)c->i[k] * c->i[k] - (int64_t)c->q[k] * c->q[k];
+    c->i[k] = in_i;
+    c->q[k] = in_q;
+    c->idx = (k + 1) % PREAMBLE_LEN;
+
+    int64_t re = 0, im = 0;
+    k = c->idx;                                   // the oldest sample meets ref[0]
+    for (int n = 0; n < PREAMBLE_LEN; n++) {      // received times conjugate of reference
+        re += (int64_t)c->i[k] * ref_i[n] + (int64_t)c->q[k] * ref_q[n];
+        im += (int64_t)c->q[k] * ref_i[n] - (int64_t)c->i[k] * ref_q[n];
+        k = (k + 1) % PREAMBLE_LEN;
     }
-    c->idx = (c->idx + 1) % PREAMBLE_LEN;
-    return (int32_t)(corr >> 16);  // scale to your Q-format; compare against a detection threshold
+    if (c->energy == 0) return 0.0f;
+    return ((float)re * (float)re + (float)im * (float)im)
+           / ((float)c->energy * (float)ref_energy);
 }

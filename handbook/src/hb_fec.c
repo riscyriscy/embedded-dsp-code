@@ -3,6 +3,7 @@
  * HB[110] GF(2^8) tables + multiply.  MIT License.
  * Host build: stdint.h is included; LLR_SCALE_Q and MAX_TRACEBACK_DEPTH are tuning constants with defaults, overridable with -D.
  * (HB[103] is a statement-level snippet, not a function: syntax-only, exercised in tests/test_D_fec.c.) */
+#include <string.h>
 #include "hb_fec.h"
 
 // QPSK soft decision: I and Q each independently produce one bit's LLR, exactly the same
@@ -49,7 +50,7 @@ void viterbi_acs_step(viterbi_decoder_t *v, int32_t branch_metrics[NUM_STATES][2
 // is a better match, consistent with viterbi_acs_step's own "lower is better" convention.
 // The bit for any transition into `state` is fixed, state's own low bit (only one input bit
 // is ever consistent with a given target state); predecessor0 vs predecessor1 differ in the
-// other, older bits still feeding the generator polynomials, which is what actually changes
+// other, older bits still feeding the generator polynomials, which changes
 // the expected outputs between the two hypotheses.
 void expected_encoder_outputs(int predecessor_state, int input_bit, uint8_t *out0, uint8_t *out1) {
     uint32_t shift_reg = ((uint32_t)predecessor_state << 1) | (input_bit & 1);
@@ -73,8 +74,16 @@ void build_branch_metrics(int32_t branch_metrics[NUM_STATES][2], int32_t llr0, i
     }
 }
 
+// Start of a packet: the encoder's shift register is zero.
+void viterbi_init(viterbi_decoder_t *v) {
+    memset(v, 0, sizeof *v);
+    for (int state = 1; state < NUM_STATES; state++) {
+        v->path_metric[state] = VITERBI_START_PENALTY;
+    }
+}
+
 // Traceback: find whichever state has the best (lowest) cumulative path metric, then walk
-// backward following the recorded winner bits. The decoded bit at each step is simply that
+// backward following the recorded winner bits. The decoded bit at each step is that
 // step's state's own low bit (the same fact that fixes which input bit any transition into a
 // state must have used); the winner just says which predecessor to continue from for the step
 // before that. Callable after every ACS step once the buffer has filled once, not just
@@ -109,13 +118,13 @@ int puncture_bits(const uint8_t *encoded_bits, int num_bits, uint8_t *punctured_
             punctured_out[out_idx++] = encoded_bits[i];
         }
     }
-    return out_idx;  // number of bits actually transmitted
+    return out_idx;  // number of bits transmitted
 }
 
 // At the receiver, before Viterbi decoding: re-insert erasures (a neutral, zero-confidence
 // LLR) at every position the transmitter punctured, restoring the original rate-1/2 shape
 // the Viterbi decoder above expects. The decoder still works correctly on an erasure, an
-// LLR of exactly zero simply contributes no information to that position's branch metric.
+// LLR of exactly zero contributes no information to that position's branch metric.
 int depuncture_llrs(const int32_t *received_llrs, int num_received, int32_t *depunctured_out) {
     int in_idx = 0, out_idx = 0;
     while (in_idx < num_received) {
@@ -160,7 +169,8 @@ void deinterleave_block(const uint8_t *bits_in, uint8_t *bits_out, int rows, int
 // GF(2^8) multiply via precomputed log/antilog tables - the primitive every RS encode/decode
 // step above reduces to. gf_log[]/gf_exp[] are computed once, below, from the field's
 // primitive polynomial (0x11d, x^8+x^4+x^3+x^2+1, the choice QR codes' Reed-Solomon
-// uses), a fixed lookup table, not something recomputed per call. gf_exp is stored
+// uses; CCSDS uses 0x187 and a dual basis, so this code does not interoperate
+// with a CCSDS link), a fixed lookup table, not something recomputed per call. gf_exp is stored
 // twice over (512 entries) because gf_mul() indexes it with a sum of two logs, at
 // most 254 + 254 = 508.
 void gf_tables_init(uint8_t gf_log[256], uint8_t gf_exp[512]) {

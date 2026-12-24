@@ -20,6 +20,21 @@ double ber_current_rate(ber_counter_t *ber) {
     return (double)ber->bit_errors / (double)ber->bits_tested;
 }
 
+// The received bits lag the transmitted ones by the delay of every filter and equalizer in
+// the chain. Find that lag on a stretch of known data before counting: rx[d + n] is compared
+// with tx[n] for each candidate delay d. step is 1 for BPSK and 2 for QPSK (whole symbols).
+// rx must hold window + max_delay bits. Returns -1 if even the best delay disagrees in more
+// than a quarter of the bits: a wrong delay disagrees in about half.
+int ber_find_delay(const uint8_t *tx, const uint8_t *rx, int window, int max_delay, int step) {
+    int best_delay = -1, best_errors = window / 4 + 1;
+    for (int d = 0; d <= max_delay; d += step) {
+        int errors = 0;
+        for (int n = 0; n < window; n++) errors += (tx[n] != rx[d + n]);
+        if (errors < best_errors) { best_errors = errors; best_delay = d; }
+    }
+    return best_delay;
+}
+
 // Rough required test length for a BER measurement, given a target BER to verify
 // and a minimum error count for statistical confidence (10 is a common minimum; use
 // more for a tighter confidence interval). Rounded up: truncating can come out a bit
@@ -50,7 +65,8 @@ void dump_eye_diagram_uart(int32_t *waveform, int total_samples, int samples_per
     // trace as its own line, produces the classic overlaid "eye" shape on the host.
 }
 
-// EVM computation: RMS error vs. nearest ideal constellation point, normalized by average symbol power.
+// EVM computation: RMS error vs. nearest ideal constellation point, normalized by the RMS
+// amplitude of the ideal points.
 float compute_evm_percent(complex_t *received, complex_t *ideal_nearest, int num_symbols) {
     float error_sum_sq = 0.0f, ref_sum_sq = 0.0f;
     for (int n = 0; n < num_symbols; n++) {

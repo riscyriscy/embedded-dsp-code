@@ -28,7 +28,7 @@ void costas_update(costas_loop_t *c, int32_t phase_error) {
     c->phase += (int32_t)(dp >> 16);
 }
 
-// The piece that actually closes the loop: apply the Costas loop's corrected phase to the
+// Closing the loop: apply the Costas loop's corrected phase to the
 // same NCO quadrature_mix() uses. c->freq is a standing rate estimate (already integrated in
 // costas_update above); phase_inc = base_inc + freq, set fresh each call rather than
 // accumulated into, keeps it anchored to the true carrier instead of ramping away from it.

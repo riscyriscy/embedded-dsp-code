@@ -29,8 +29,8 @@ The test files `tests/test_C_ch7_*`, `test_C_ch8_*` and `test_C_ch9_*` keep the 
 
 ## Status
 
-50 test programs, all passing, no compiler warnings, clean under ASan+UBSan with every check enabled. See `../listings/INDEX.md` for the status of each of the 122 listings
-(80 tested, 1 compiled, 5 syntax-only, 8 reference-only, 28 not-code). "Tested" means a host test that was run and passed; it does not mean hardware-validated.
+50 test programs, all passing, no compiler warnings, clean under ASan+UBSan with every check enabled. See `../listings/INDEX.md` for the status of each of the 126 listings
+(84 tested, 1 compiled, 5 syntax-only, 8 reference-only, 28 not-code). "Tested" means a host test that was run and passed; it does not mean hardware-validated.
 
 ## What the tests do and do not show
 

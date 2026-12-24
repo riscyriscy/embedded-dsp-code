@@ -31,7 +31,7 @@ int32_t polyphase_decimate(polyphase_decim_t *f, int32_t input, int *got_output)
     f->phase = 0;
 
     // Commutator cycle complete: sum every phase's own partial output. All M phases and all
-    // M coefficient banks actually contribute here, unlike a version that only ever reads phase 0.
+    // M coefficient banks all contribute here, unlike a version that only ever reads phase 0.
     int64_t acc = 0;
     for (int ph = 0; ph < POLY_M; ph++) {
         for (int i = 0; i < POLY_TAPS_PER_PHASE; i++) {

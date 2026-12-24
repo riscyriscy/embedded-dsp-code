@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 12: Bugs and Golden Vectors / Running these without a project template
- * Listing 59 of 64 (index 58, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 59 of 69 (index 58, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: tests/test_vectors.c | Checked by: the harness the book lists, run as `make test` (main() is book_vectors() so extra rows can share the process)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -28,7 +28,8 @@ int main(void) {
     // for the way a saturated 1.0 impulse would need.
     static const int16_t biquad_vector[8] = { 329, 1172, 1948, 2289, 2324, 2160, 1881, 1551 };
     // b0=b2=329, b1=658, a1=-25576, a2=10508: this chapter's Q2.14 Butterworth example, quantized.
-    biquad_q15_t bq = { .b0 = 329, .b1 = 658, .b2 = 329, .a1 = -25576, .a2 = 10508, .z1 = 0, .z2 = 0 };
+    biquad_q15_t bq = { .b0 = 329, .b1 = 658, .b2 = 329, .a1 = -25576, .a2 = 10508,
+                        .z1 = 0, .z2 = 0 };
     for (int n = 0; n < 8; n++) {
         int16_t in = (n == 0) ? FLOAT_TO_Q15(0.5f) : 0;
         check_i16("biquad", n, biquad_process_q15(&bq, in), biquad_vector[n]);

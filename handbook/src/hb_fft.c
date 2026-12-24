@@ -23,7 +23,7 @@ void bit_reverse_permute(complex_t *x, int n) {
 
 // The complete iterative radix-2 FFT: bit-reverse, then log2(N) stages, each stage running
 // N/2 butterflies (the exact butterfly() from above) at that stage's twiddle factors. This is
-// the real, assembled driver every other chapter's fft() call actually is; computing the
+// the real, assembled driver every other chapter's fft() call uses; computing the
 // twiddle angle with cosf/sinf per butterfly here is for clarity, a real target precomputes
 // the whole twiddle table once (this chapter's own fixed-point FFT section, below) rather
 // than calling cosf/sinf in the inner loop.

@@ -1,13 +1,13 @@
 /*
  * Embedded DSP Field Manual, Chapter 1: Sampling, Q-Format, and DMA / Lab 0: one known tone, start to finish
- * Listing 6 of 64 (index 5, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 6 of 69 (index 5, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: examples/lab0.c | Checked by: tests/test_lab0.c (peak bin 32 at 1 kHz, against a naive-DFT arm_math.h shim)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
 #define LAB0_N 256
 
 static dc_blocker_t   lab0_dcb = { .r_q15 = 32604 };       // R = 0.995, Chapter 2's DC blocker
-static one_pole_lpf_t lab0_lpf = { .alpha_q15 = 25956 };   // fc ~ 2 kHz at fs = 8 kHz
+static one_pole_lpf_t lab0_lpf = { .alpha_q15 = 25956 };   // -3 dB near 2.7 kHz at fs = 8 kHz
 static float lab0_window[LAB0_N];                          // Hann, computed once at init
 static float lab0_buf[LAB0_N];
 static float lab0_fft_out[LAB0_N];                          // CMSIS's packed real-FFT layout
@@ -20,10 +20,11 @@ void lab0_init(void) {
 }
 
 void process_block(const int16_t *block, int len) {
-    // block[] already holds Q15 samples here - adc_to_q15() ran in the ISR/DMA handoff above,
-    // the first of the two call sites that section names, not as a line inside this function.
+    // block[] holds raw ADC codes, as the DMA wrote them. Each one is converted to Q15
+    // before any other processing.
     for (int n = 0; n < len; n++) {
-        int32_t y = dc_blocker_process(&lab0_dcb, block[n]);
+        int16_t x = adc_to_q15((uint16_t)block[n]);
+        int32_t y = dc_blocker_process(&lab0_dcb, x);
         y = one_pole_lpf_process(&lab0_lpf, y);
         lab0_buf[n] = (float)y * lab0_window[n];   // no Q15_TO_FLOAT - see below
     }

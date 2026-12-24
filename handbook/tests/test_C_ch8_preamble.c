@@ -1,7 +1,7 @@
 /* Chapter 11: sliding-correlator preamble detection (HB[68]).
- * Reference: a naive double-precision correlation written independently in the test.  known_preamble[] is given in
- * transmission order: known_preamble[0] meets the OLDEST of the last PREAMBLE_LEN samples, so the output peaks on the
- * preamble's last sample. */
+ * Reference: a double-precision complex correlation written independently in the test.  The reference preamble is given in
+ * transmission order: ref[0] meets the OLDEST of the last PREAMBLE_LEN samples, so the output peaks on the preamble's
+ * last sample. */
 #include <stdint.h>
 #include <string.h>
 #include "check.h"
@@ -9,50 +9,76 @@
 
 #define STREAM 300
 #define START  100                      /* preamble occupies samples START .. START+PREAMBLE_LEN-1 */
+#define END    (START + PREAMBLE_LEN - 1)
+
+static int16_t ri[PREAMBLE_LEN], rq[PREAMBLE_LEN];
+static int64_t ref_energy;
+
+/* preamble at the given amplitude and carrier phase, turning 'turns' revolutions over its length, in uniform noise */
+static void make_stream(int16_t *xi, int16_t *xq, double amp, double phase, double turns, int noise) {
+    for (int n = 0; n < STREAM; n++) {
+        xi[n] = noise ? (int16_t)((int)(lcg_next() % (2 * noise + 1)) - noise) : 0;
+        xq[n] = noise ? (int16_t)((int)(lcg_next() % (2 * noise + 1)) - noise) : 0;
+    }
+    for (int i = 0; i < PREAMBLE_LEN; i++) {
+        double a = phase + 6.283185307179586 * turns * i / PREAMBLE_LEN;
+        double si = ri[i] > 0 ? 1 : -1, sq = rq[i] > 0 ? 1 : -1;
+        xi[START + i] += (int16_t)lrint(amp * (si * cos(a) - sq * sin(a)) / sqrt(2.0));
+        xq[START + i] += (int16_t)lrint(amp * (si * sin(a) + sq * cos(a)) / sqrt(2.0));
+    }
+}
+
+static void run(const int16_t *xi, const int16_t *xq, float *at_end, float *best_other, int *best_n) {
+    preamble_corr_t c; memset(&c, 0, sizeof c); float best = -1.0f; *best_other = 0.0f; *best_n = -1;
+    for (int n = 0; n < STREAM; n++) {
+        float y = preamble_correlate(&c, ri, rq, ref_energy, xi[n], xq[n]);
+        if (n == END) *at_end = y; else if (n >= PREAMBLE_LEN - 1 && y > *best_other) *best_other = y;
+        if (y > best) { best = y; *best_n = n; }
+    }
+}
 
 int main(void) {
-    int32_t p[PREAMBLE_LEN], prev[PREAMBLE_LEN];            /* template (transmission order) and its time reverse; Q16 +-1.0 */
     lcg_state = 4242u;
-    for (int i = 0; i < PREAMBLE_LEN; i++) p[i] = ((lcg_next() >> 3) & 1) ? 65536 : -65536;
-    for (int i = 0; i < PREAMBLE_LEN; i++) prev[i] = p[PREAMBLE_LEN - 1 - i];
-    int palindrome = 1; for (int i = 0; i < PREAMBLE_LEN; i++) if (p[i] != prev[i]) palindrome = 0;
-    CHECK(!palindrome, "test fixture: the random preamble must not be a palindrome");
-
-    int32_t x[STREAM];                                       /* +-1000-amplitude preamble in +-120 uniform noise */
-    for (int n = 0; n < STREAM; n++) x[n] = (int32_t)(lcg_next() % 241) - 120;
-    for (int i = 0; i < PREAMBLE_LEN; i++) x[START + i] += (p[i] > 0) ? 1000 : -1000;
-    const int end = START + PREAMBLE_LEN - 1;                /* index of the last preamble sample */
-
-    /* independent reference (double): r_corr[n] = sum_i p[i] x[n-N+1+i]  (/ 2^16) */
-    static double r_corr[STREAM];
-    for (int n = 0; n < STREAM; n++) {
-        double b = 0;
-        for (int i = 0; i < PREAMBLE_LEN; i++) if (n - PREAMBLE_LEN + 1 + i >= 0) b += (double)p[i] * x[n - PREAMBLE_LEN + 1 + i];
-        r_corr[n] = b / 65536.0;
+    for (int i = 0; i < PREAMBLE_LEN; i++) {
+        ri[i] = ((lcg_next() >> 3) & 1) ? 1000 : -1000;
+        rq[i] = ((lcg_next() >> 3) & 1) ? 1000 : -1000;
+        ref_energy += (int64_t)ri[i] * ri[i] + (int64_t)rq[i] * rq[i];
     }
-    CHECK_NEAR(r_corr[end], 32000.0, 1200.0, "reference: correlation peak is N*1000 +- 3 sigma of the noise sum (sigma = 69.3*sqrt(32) = 392)");
+    static int16_t xi[STREAM], xq[STREAM];
+    float at_end, other; int best_n;
 
-    /* 1. the transmission-order template peaks at the preamble's last sample and equals the reference correlation */
-    preamble_corr_t c; memset(&c, 0, sizeof c);
-    int best_n = -1; int32_t best = INT32_MIN, second = INT32_MIN; int bad = 0;
+    /* 1. matches the double-precision definition at every sample */
+    make_stream(xi, xq, 1500.0, 0.4, 0.0, 200);
+    preamble_corr_t c; memset(&c, 0, sizeof c); int bad = 0;
     for (int n = 0; n < STREAM; n++) {
-        int32_t y = preamble_correlate(&c, p, x[n]);
-        if (n >= PREAMBLE_LEN - 1 && y != (int32_t)floor(r_corr[n]) && y != (int32_t)ceil(r_corr[n])) bad++;
-        if (y > best) { second = best; best = y; best_n = n; } else if (y > second) second = y;
+        float y = preamble_correlate(&c, ri, rq, ref_energy, xi[n], xq[n]);
+        double re = 0, im = 0, e = 0;
+        for (int i = 0; i < PREAMBLE_LEN; i++) {
+            int k = n - PREAMBLE_LEN + 1 + i; if (k < 0) continue;
+            re += (double)xi[k] * ri[i] + (double)xq[k] * rq[i];
+            im += (double)xq[k] * ri[i] - (double)xi[k] * rq[i];
+            e += (double)xi[k] * xi[k] + (double)xq[k] * xq[k];
+        }
+        double want = e > 0 ? (re * re + im * im) / (e * (double)ref_energy) : 0;
+        if (fabs(y - want) > 1e-5) bad++;
     }
-    CHECK(bad == 0, "correlator deviates from the correlation reference at %d samples", bad);
-    CHECK(best_n == end, "correlator: peak at %d, preamble ends at %d", best_n, end);
-    CHECK(best > 28000 && best < 36000, "correlator peak %d, want ~32000", best);
-    CHECK(second < best / 3, "correlator: best sidelobe %d vs peak %d (detection margin)", second, best);
+    CHECK(bad == 0, "correlator deviates from the definition at %d samples", bad);
 
-    /* 2. a time-reversed template is a different, non-matching filter: no peak at the preamble end */
-    preamble_corr_t cr; memset(&cr, 0, sizeof cr); int32_t at_end = 0;
-    for (int n = 0; n < STREAM; n++) { int32_t y = preamble_correlate(&cr, prev, x[n]); if (n == end) at_end = y; }
-    CHECK(at_end < 16000, "reversed template: value at the preamble end is %d (a matched template gives ~32000)", at_end);
+    /* 2. any carrier phase and any level: peak near 1 at the preamble end, well clear of everything else */
+    const double amps[] = { 60.0, 1500.0, 29000.0 };
+    for (int a = 0; a < 3; a++) for (int p = 0; p < 8; p++) {
+        make_stream(xi, xq, amps[a], p * 0.785398163, 0.0, (int)(amps[a] / 10));
+        run(xi, xq, &at_end, &other, &best_n);
+        CHECK(best_n == END && at_end > 0.9f && other < 0.5f, "amp %g phase %d/8: peak %.3f at %d, next %.3f", amps[a], p, at_end, best_n, other);
+    }
 
-    /* 3. detection by threshold: at half the peak the correlator fires exactly once, at the right place */
-    preamble_corr_t c4; memset(&c4, 0, sizeof c4); int fires = 0, first = -1;
-    for (int n = 0; n < STREAM; n++) if (preamble_correlate(&c4, p, x[n]) > 16000) { fires++; if (first < 0) first = n; }
-    CHECK(fires == 1 && first == end, "threshold detection: %d firings, first at %d (want 1 at %d)", fires, first, end);
+    /* 3. a quarter turn of carrier rotation across the window leaves about 0.8 */
+    make_stream(xi, xq, 8000.0, 1.0, 0.25, 0);
+    run(xi, xq, &at_end, &other, &best_n);
+    CHECK(at_end > 0.78f && at_end < 0.84f, "quarter-turn offset: %.3f, text says about 0.8", at_end);
+
+    /* 4. silence returns 0, not a division by zero */
+    memset(&c, 0, sizeof c);
+    CHECK(preamble_correlate(&c, ri, rq, ref_energy, 0, 0) == 0.0f, "empty window");
     TEST_DONE("test_C_ch8_preamble");
 }
