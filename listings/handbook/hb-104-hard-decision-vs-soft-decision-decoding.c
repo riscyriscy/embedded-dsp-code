@@ -6,7 +6,8 @@
  */
 // QPSK soft decision: I and Q each independently produce one bit's LLR, exactly the same
 // BPSK-style computation run twice, once per axis, not a fundamentally different calculation.
-void qpsk_soft_llr(int32_t i, int32_t q, int32_t *llr_bit0, int32_t *llr_bit1) {
-    *llr_bit0 = (i * LLR_SCALE_Q) >> 15;   // confidence for the I-axis bit
-    *llr_bit1 = (q * LLR_SCALE_Q) >> 15;   // confidence for the Q-axis bit
+// Bit names follow qpsk_table (Chapter 9): the dibit's bit 1 sets I and bit 0 sets Q.
+void qpsk_soft_llr(int32_t i, int32_t q, int32_t *llr_bit1, int32_t *llr_bit0) {
+    *llr_bit1 = (i * LLR_SCALE_Q) >> 15;   // confidence for the I-axis bit
+    *llr_bit0 = (q * LLR_SCALE_Q) >> 15;   // confidence for the Q-axis bit
 }

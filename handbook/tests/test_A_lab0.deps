@@ -1,1 +1,1 @@
-src/hb_filters.c
+src/hb_filters.c src/hb_adc_q15.c

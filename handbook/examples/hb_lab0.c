@@ -12,6 +12,7 @@
 #include "arm_math.h"
 #endif
 #include "hb_filters.h"   /* dc_blocker_t, one_pole_lpf_t and their process functions (HB[8]) */
+#include "hb_adc_q15.h"  /* adc_to_q15() (HB Chapter 5) */
 
 #define LAB0_N 256   // one block, one FFT long; the DMA pattern above used 128 for its example
 
@@ -33,7 +34,8 @@ void lab0_init(void) {
 // entire pipeline, one ready block at a time.
 void process_block(const int16_t *block, int len) {
     for (int n = 0; n < len; n++) {
-        int32_t y = dc_blocker_process(&lab0_dcb, block[n]);
+        int16_t x = adc_to_q15((uint16_t)block[n]);   // raw codes to Q15, Chapter 5
+        int32_t y = dc_blocker_process(&lab0_dcb, x);
         y = one_pole_lpf_process(&lab0_lpf, y);
         lab0_buf[n] = (float)y * lab0_window[n];
     }

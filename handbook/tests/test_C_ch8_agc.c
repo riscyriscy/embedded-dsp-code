@@ -63,6 +63,10 @@ int main(void) {
       agc_t b = { 10, 1000, 0, 0 }; agc_update(&b, 3000); CHECK(b.gain_q15 == 1, "gain floor is 1 (got %d)", b.gain_q15);
       agc_t c = { 32768, 1000, 0, 0 }; agc_update(&c, 0); CHECK(c.gain_q15 == 32768 + 16384, "release at measured = 0 raises the gain by gain/2 (got %d)", c.gain_q15); }
     { agc_t a = { 32768 * 16 - 5, 1 << 20, 0, 0 }; agc_update(&a, 0); CHECK(a.gain_q15 == 32768 * 16, "gain cap is 16.0 (got %d)", a.gain_q15); }
+    /* recovery from a very small gain: the release step must not round to zero */
+    { agc_t a = { 1, 1 << 26, 2, 8 };
+      for (int i = 0; i < 20000; i++) { int32_t y = (int32_t)(((int64_t)8192 * a.gain_q15) >> 15); agc_update(&a, y * y); }
+      CHECK(a.gain_q15 > 30000 && a.gain_q15 < 36000, "gain climbs back from 1 (got %d)", a.gain_q15); }
     /* extreme operands stay in range: measured power at the int32 limits */
     { agc_t a = { 32768, INT32_MAX, 0, 0 }; agc_update(&a, 0); CHECK(a.gain_q15 == 32768 + 16384, "target at INT32_MAX (got %d)", a.gain_q15);
       agc_t b = { 32768, 1, 0, 0 }; agc_update(&b, INT32_MAX); CHECK(b.gain_q15 == 1, "measured at INT32_MAX against a tiny target (got %d)", b.gain_q15); }

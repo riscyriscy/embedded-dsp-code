@@ -24,7 +24,8 @@ void lab0_init(void) {
 // entire pipeline, one ready block at a time.
 void process_block(const int16_t *block, int len) {
     for (int n = 0; n < len; n++) {
-        int32_t y = dc_blocker_process(&lab0_dcb, block[n]);
+        int16_t x = adc_to_q15((uint16_t)block[n]);   // raw codes to Q15, Chapter 5
+        int32_t y = dc_blocker_process(&lab0_dcb, x);
         y = one_pole_lpf_process(&lab0_lpf, y);
         lab0_buf[n] = (float)y * lab0_window[n];
     }

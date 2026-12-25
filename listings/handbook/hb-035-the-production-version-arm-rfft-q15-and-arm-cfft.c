@@ -21,8 +21,8 @@ static q15_t lab0_fft_out_q15[2 * LAB0_N];   // NOT LAB0_N: unlike arm_rfft_fast
                                           // on every version checked for this book, but confirm
                                           // the precise layout against arm_rfft_instance_q15's own
                                           // current documentation for your exact library version
-                                          // before indexing into it - do not hard-code the number
-                                          // into this book across every future CMSIS-DSP release.
+                                          // before indexing into it - do not assume the number
+                                          // holds in other CMSIS-DSP releases.
 static arm_rfft_instance_q15 lab0_rfft_q15;
 
 void lab0_q15_init(void) {

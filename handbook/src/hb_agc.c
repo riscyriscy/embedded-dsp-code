@@ -29,6 +29,9 @@ int32_t agc_update(agc_t *a, int32_t measured_power) {
     // to nearest, so the last few Q15 steps of a slow release are not
     // truncated away.
     delta = (delta + ((1LL << shift) >> 1)) >> shift;
+    // Near zero gain the release step rounds to 0 (below 256 at release_shift 8), and
+    // the gain would stay there. Force one count while the signal is well under target.
+    if (delta == 0 && error > a->target_power / 4) delta = 1;
     int64_t gain = a->gain_q15 + ((error < 0) ? -delta : delta);
     if (gain < 1) gain = 1;                // never quite zero or negative
     // cap max gain (avoid noise-only runaway)

@@ -9,8 +9,9 @@
 #include "check.h"
 
 static void reset_filters(void) { lab0_dcb = (dc_blocker_t){ 0, 0, 32604 }; lab0_lpf = (one_pole_lpf_t){ 0, 25956 }; }
+/* Writes raw 12-bit ADC codes. amp and dc are in Q15 units, 16 to the code. */
 static void make_tone(int16_t *blk, int len, double hz, double amp, double dc, int start) {
-    for (int n = 0; n < len; n++) blk[n] = (int16_t)lrint(dc + amp * sin(2.0 * M_PI * hz * (start + n) / 8000.0));
+    for (int n = 0; n < len; n++) blk[n] = (int16_t)(2048 + lrint((dc + amp * sin(2.0 * M_PI * hz * (start + n) / 8000.0)) / 16.0));
 }
 /* Run process_block, capturing its stdout text; returns the integer it wrote. */
 static int run_capture(const int16_t *blk, int len) {
@@ -73,19 +74,19 @@ int main(void) {
       double expect = 12000.0 * wsum / 2.0 * hl * hd;
       double got = hypot(lab0_fft_out[64], lab0_fft_out[65]);
       CHECK(fabs(got - expect) < 0.1 * expect, "|X[32]| = %g vs closed form %g (A * sum(w)/2 * |H_dcb| * |H_lpf|)", got, expect);
-      CHECK(got > 100000.0, "magnitude %g is in raw Q15-count units (~32768x a full-scale-normalised value of %g)", got, got / 32768.0); }
+      CHECK(got > 100000.0, "magnitude %g is in Q15-count units (~32768x a full-scale-normalised value of %g)", got, got / 32768.0); }
 
     /* --- persistence: 'lab0_dcb and lab0_lpf need to persist across calls'; a cold filter lets the DC blocker's transient swamp a weak tone ----- */
-    { /* ADC-style input: weak 1 kHz tone (amplitude 200) on a 2000-count offset.  Warm = filters settled by earlier blocks. */
+    { /* weak 1 kHz tone (20 counts) sitting 1450 counts above mid-scale.  Warm = filters settled by earlier blocks. */
       static int16_t b[4 * LAB0_N];
-      make_tone(b, 4 * LAB0_N, 1000.0, 200.0, 2000.0, 0);
+      make_tone(b, 4 * LAB0_N, 1000.0, 320.0, 23232.0, 0);
       reset_filters(); for (int blkn = 0; blkn < 3; blkn++) run_capture_len(b + blkn * LAB0_N, LAB0_N);
       int warm = (run_capture_len(b + 3 * LAB0_N, LAB0_N), argmax_fft_out());
       /* state persisted: prev_x is the last sample of the previous block */
-      CHECK(lab0_dcb.prev_x == b[4 * LAB0_N - 1], "dc blocker state persists across process_block calls (prev_x = %d)", (int)lab0_dcb.prev_x);
+      CHECK(lab0_dcb.prev_x == adc_to_q15((uint16_t)b[4 * LAB0_N - 1]), "dc blocker state persists across process_block calls (prev_x = %d)", (int)lab0_dcb.prev_x);
       reset_filters(); int cold = (run_capture_len(b + 3 * LAB0_N, LAB0_N), argmax_fft_out());
       CHECK(warm == 32, "settled filters: tone + offset reads bin %d (32)", warm);
-      CHECK(cold != 32 && cold <= 3, "cold filters every block: the same block now reads bin %d (the DC blocker's 2000-count transient swamps the tone)", cold); }
+      CHECK(cold != 32 && cold <= 3, "cold filters every block: the same block now reads bin %d (the DC blocker's offset transient swamps the tone)", cold); }
 
     /* --- block-size mismatch: a short block leaves stale data in the upper half of lab0_buf, and a stronger stale tone can win ---------------- */
     { static int16_t half[LAB0_N / 2]; make_tone(half, LAB0_N / 2, 1000.0, 12000.0, 0.0, 0);

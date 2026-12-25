@@ -15,10 +15,13 @@
 #define HILBERT_DELAY ((HILBERT_TAPS - 1) / 2)   // 15 samples: exact integer group delay
 
 static const float hilbert_coeffs[HILBERT_TAPS] = {
-    /* h[0..30], odd indices exactly 0.0f (including h[15]), even indices nonzero
-       and antisymmetric about the center tap (h[i] == -h[30 - i]); generate with
-       scipy.signal.remez(..., type='hilbert') or equivalent, exported the same
-       way as any other FIR here */
+    // h[0..30] for 0.05 to 0.45 of fs: scipy.signal.remez, type='hilbert'
+    4.195635673e-03f, 0.0f, 9.282101877e-03f, 0.0f, 1.883580722e-02f, 0.0f,
+    3.440100700e-02f, 0.0f, 5.955157429e-02f, 0.0f, 1.030376330e-01f, 0.0f,
+    1.968315393e-01f, 0.0f, 6.313536167e-01f, 0.0f, -6.313536167e-01f, 0.0f,
+    -1.968315393e-01f, 0.0f, -1.030376330e-01f, 0.0f, -5.955157429e-02f, 0.0f,
+    -3.440100700e-02f, 0.0f, -1.883580722e-02f, 0.0f, -9.282101877e-03f, 0.0f,
+    -4.195635673e-03f,
 };
 
 typedef struct {

@@ -56,7 +56,7 @@ static const uint8_t puncture_pattern_3_4[6] = { 1, 1, 1, 0, 0, 1 };
 #define VITERBI_START_PENALTY (1 << 28)
 
 /* ---- function prototypes / shared state ---- */
-void qpsk_soft_llr(int32_t i, int32_t q, int32_t *llr_bit0, int32_t *llr_bit1);
+void qpsk_soft_llr(int32_t i, int32_t q, int32_t *llr_bit1, int32_t *llr_bit0);
 void conv_encode_bit(uint8_t input_bit, uint8_t *out0, uint8_t *out1);
 void viterbi_init(viterbi_decoder_t *v);
 void viterbi_acs_step(viterbi_decoder_t *v, int32_t branch_metrics[NUM_STATES][2]);
