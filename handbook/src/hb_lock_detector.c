@@ -1,6 +1,17 @@
 /* Source: Embedded DSP Handbook, Chapter 12 (Lock detectors and cycle slips).
- * lock_detector_t, lock_detector_update().  MIT License. */
+ * lock_detector_t, lock_detector_init(), lock_detector_update().  MIT License. */
 #include "hb_lock_detector.h"
+
+void lock_detector_init(lock_detector_t *d, int32_t lock_threshold,
+                        int32_t lock_dwell_target, int32_t unlock_dwell_target) {
+    *d = (lock_detector_t){0};
+    d->lock_threshold = lock_threshold;
+    d->lock_dwell_target = lock_dwell_target;
+    d->unlock_dwell_target = unlock_dwell_target;
+    // Start the average well above the threshold: an average of zero reads as locked.
+    d->error_magnitude_avg = 4 * lock_threshold;
+    d->error_magnitude_acc = 16 * d->error_magnitude_avg;
+}
 
 uint8_t lock_detector_update(lock_detector_t *d, int32_t loop_error) {
     int32_t mag = (loop_error < 0) ? -loop_error : loop_error;

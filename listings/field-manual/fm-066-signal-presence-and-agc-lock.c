@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 6: Loop Tuning and Bring-Up / Signal presence and AGC lock
- * Listing 67 of 69 (index 66, added in December 2026; in book order it follows index 39), exactly as it appears in the book.
+ * Listing 67 of 72 (index 66, added in December 2026; in book order it follows index 39), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_gate.h src/fm_gate.c | Checked by: tests/test_gate.c: open and close levels, hang time, AGC lock declared near the settled gain
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

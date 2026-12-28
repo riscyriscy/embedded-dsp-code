@@ -65,5 +65,14 @@ int main(void) {
     /* small steady errors are not lost: |e| = 5 reads 5 */
     { lock_detector_t d = mk(100, 5, 3); for (int i = 0; i < 300; i++) lock_detector_update(&d, 5);
       CHECK(d.error_magnitude_avg == 5, "constant |e| = 5 reads %d", d.error_magnitude_avg); }
+    /* init: unlocked from the first sample, even with a large error, and locks once the error is small */
+    { lock_detector_t d; memset(&d, 0x5A, sizeof d); lock_detector_init(&d, 2000, 4, 3);
+      CHECK(!d.locked && d.lock_dwell_counter == 0 && d.unlock_dwell_counter == 0, "init clears the state");
+      int ever = 0; for (int i = 0; i < 200; i++) ever |= lock_detector_update(&d, 3700);
+      CHECK(!ever, "an error above threshold never reads as locked after init");
+      lock_detector_init(&d, 2000, 4, 3); int n_lock = 0;
+      for (int i = 1; i <= 200 && !n_lock; i++) if (lock_detector_update(&d, 100)) n_lock = i;
+      CHECK(n_lock > 4, "locks only after the average has come down (sample %d)", n_lock);
+      printf("  init: threshold 2000, error 100: locked at sample %d\n", n_lock); }
     TEST_DONE("test_C_ch9_lock");
 }

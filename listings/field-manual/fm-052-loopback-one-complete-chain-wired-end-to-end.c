@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 10: Testing the Chain / Loopback: one complete chain, wired end to end
- * Listing 53 of 69 (index 52, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 53 of 72 (index 52, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_loopback.h src/fm_loopback.c | Checked by: tests/test_chain.c (4 sps fixture: fractional timing offsets, -45 to +60 Hz, 200 ppm clock offset; 0 bit errors after acquisition over 2000 symbols; timing-loop-off control)
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
@@ -21,6 +21,8 @@ typedef struct {
     int            strobe_count;          // 2-sps samples since the last decision
     uint32_t       symbols_processed;
     bool           costas_enabled;
+    int32_t        timing_error;          // latest detector outputs, for the lock
+    int32_t        phase_error;           // detectors of Chapter 6
     diff_qpsk_t    diff;                  // differential decoder (Chapter 6)
     ber_counter_t  ber;
 } qpsk_loopback_rx_t;
@@ -33,15 +35,15 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
     int32_t q_mid  = timing_interpolate_linear(rx->y_q[0], rx->y_q[1], rx->mu);
 
     // Gardner on I and Q, errors summed. A positive error means the decision is late.
-    int32_t timing_error = gardner_error(&rx->ted_i, i_mid, i_curr)
-                          + gardner_error(&rx->ted_q, q_mid, q_curr);
-    rx->mu -= timing_loop_update(&rx->timing_loop, timing_error);
+    rx->timing_error = gardner_error(&rx->ted_i, i_mid, i_curr)
+                       + gardner_error(&rx->ted_q, q_mid, q_curr);
+    rx->mu -= timing_loop_update(&rx->timing_loop, rx->timing_error);
     if (rx->mu >= 32768)  { rx->mu -= 32768; rx->strobe_count = -1; }   // next decision 3 samples on
     else if (rx->mu < 0)  { rx->mu += 32768; rx->strobe_count = 1; }    // next decision 1 sample on
 
     if (rx->costas_enabled) {
-        int32_t phase_error = costas_phase_error(i_curr, q_curr);
-        costas_update(&rx->costas, phase_error);
+        rx->phase_error = costas_phase_error(i_curr, q_curr);
+        costas_update(&rx->costas, rx->phase_error);
         costas_apply_correction(&rx->costas, &rx->nco);
     }
 

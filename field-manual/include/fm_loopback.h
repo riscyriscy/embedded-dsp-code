@@ -31,6 +31,8 @@ typedef struct {
     int            strobe_count;          // 2-sps samples since the last decision
     uint32_t       symbols_processed;
     bool           costas_enabled;
+    int32_t        timing_error;          // latest detector outputs, for the lock
+    int32_t        phase_error;           // detectors of Chapter 6
     diff_qpsk_t    diff;                  // differential decoder (Chapter 6)
     ber_counter_t  ber;
 } qpsk_loopback_rx_t;

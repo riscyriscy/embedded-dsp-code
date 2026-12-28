@@ -10,7 +10,7 @@ behavioural test; **syntax-only** = only compiles inside a harness, or relies on
 **reference-only** = vendor HAL / CMSIS / AT-command material, archived but not built; **not-code** = formula, worksheet, procedure,
 or a Python design tool (tools are in `tools/` directories and checked by `make check-generated`).
 
-## Embedded DSP Field Manual (69 listings: 1 compiled, 24 not-code, 3 reference-only, 41 tested)
+## Embedded DSP Field Manual (72 listings: 1 compiled, 25 not-code, 3 reference-only, 43 tested)
 
 | # | Chapter | Section | Status | Built as | Checked by | Verbatim file |
 |---|---|---|---|---|---|---|
@@ -83,6 +83,9 @@ or a Python design tool (tools are in `tools/` directories and checked by `make 
 | 66 | Chapter 6 | Signal presence and AGC lock | tested | include/fm_gate.h src/fm_gate.c | tests/test_gate.c: open and close levels, hang time, AGC lock declared near the settled gain | [fm-066-signal-presence-and-agc-lock.c](field-manual/fm-066-signal-presence-and-agc-lock.c) |
 | 67 | Chapter 9 | The Viterbi shape | tested | include/fm_fec.h src/fm_fec.c | tests/test_fec.c: noisy-channel decoding, soft against hard decisions | [fm-067-the-viterbi-shape.c](field-manual/fm-067-the-viterbi-shape.c) |
 | 68 | Chapter 9 | The Viterbi shape | tested | include/fm_fec.h src/fm_fec.c | tests/test_fec.c: the last bits of a packet come out after the tail bits (added December 2026, follows index 67) | [fm-068-viterbi-flush-at-the-end-of-a-packet.c](field-manual/fm-068-viterbi-flush-at-the-end-of-a-packet.c) |
+| 69 | Chapter 6 | Bring-up as a state machine | tested | include/fm_bringup.h | tests/test_bringup.c: compiled into the state machine it runs (added December 2026, follows index 66) | [fm-069-bring-up-as-a-state-machine.c](field-manual/fm-069-bring-up-as-a-state-machine.c) |
+| 70 | Chapter 6 | Bring-up as a state machine | tested | src/fm_bringup.c | tests/test_bringup.c: noise, burst, noise, burst; each stage entered in order, no bit errors while tracking (added December 2026, follows index 69) | [fm-070-bring-up-as-a-state-machine.c](field-manual/fm-070-bring-up-as-a-state-machine.c) |
+| 71 | Chapter 6 | Bring-up as a state machine | not-code | (output) | output of tests/test_bringup.c (added December 2026, follows index 70) | [fm-071-bring-up-as-a-state-machine.txt](field-manual/fm-071-bring-up-as-a-state-machine.txt) |
 
 ## Embedded DSP Handbook (126 listings: 1 compiled, 28 not-code, 8 reference-only, 5 syntax-only, 84 tested)
 
@@ -169,7 +172,7 @@ or a Python design tool (tools are in `tools/` directories and checked by `make 
 | 78 | Chapter 12 | The standard second-order loop design equations | not-code |  | worked arithmetic theta_n=0.01886, Kp=0.0519, Ki=0.00138 and the 78-symbol linear-model claim re-derived (tests/test_C_ch9_design.c) | [hb-078-the-standard-second-order-loop-design-equations.txt](handbook/hb-078-the-standard-second-order-loop-design-equations.txt) |
 | 79 | Chapter 12 | The standard second-order loop design equations | tested | include/hb_loop_gains.h tests/shims/hb_C_snippet_79.inc | tests/test_C_ch9_design.c (macro; the two statements run verbatim: 149097379 and 1988635), tests/test_C_costas_macros_match_fm.c (same results as the Field Manual's macros) | [hb-079-the-standard-second-order-loop-design-equations.c](handbook/hb-079-the-standard-second-order-loop-design-equations.c) |
 | 80 | Chapter 12 | Pull-in range versus pull-in time | tested | include/hb_coarse_freq.h src/hb_coarse_freq.c | tests/test_C_ch9_coarse.c: sign and range of the estimate, periodic-preamble condition | [hb-080-pull-in-range-versus-pull-in-time.c](handbook/hb-080-pull-in-range-versus-pull-in-time.c) |
-| 81 | Chapter 12 | Lock detectors and cycle slips | tested | include/hb_lock_detector.h src/hb_lock_detector.c | tests/test_C_ch9_lock.c: dwell count, extra-fraction-bit average, lock/unlock thresholds | [hb-081-lock-detectors-and-cycle-slips.c](handbook/hb-081-lock-detectors-and-cycle-slips.c) |
+| 81 | Chapter 12 | Lock detectors and cycle slips | tested | include/hb_lock_detector.h src/hb_lock_detector.c | tests/test_C_ch9_lock.c: dwell count, extra-fraction-bit average, lock/unlock thresholds, unlocked after lock_detector_init() | [hb-081-lock-detectors-and-cycle-slips.c](handbook/hb-081-lock-detectors-and-cycle-slips.c) |
 | 82 | Chapter 12 | Differential PSK: sidestepping the ambiguity instead of detecting it | tested | include/hb_dqpsk.h src/hb_dqpsk.c | tests/test_C_ch9_dqpsk.c (vs nearest-of-four in double, rotation immunity, cycle-slip cost) | [hb-082-differential-psk-sidestepping-the-ambiguity-inst.c](handbook/hb-082-differential-psk-sidestepping-the-ambiguity-inst.c) |
 | 83 | Chapter 13 | The core mechanism: IFFT at TX, FFT at RX | tested | src/hb_ofdm.c include/hb_ofdm.h (needs src/hb_qpsk.c, src/hb_fft.c) | tests/test_D_ofdm.c: ifft vs naive IDFT, round trip N=2048, 38 data / 14 pilot / 12 empty carriers at n = 64, modulate vs IDFT of Gray QPSK, bit packing, TX->RX dibits | [hb-083-the-core-mechanism-ifft-at-tx-fft-at-rx.c](handbook/hb-083-the-core-mechanism-ifft-at-tx-fft-at-rx.c) |
 | 84 | Chapter 13 | The cyclic prefix | tested | src/hb_ofdm.c include/hb_ofdm.h | tests/test_D_ofdm.c: CP layout; 4-tap multipath with CP gives Y=HX, one-tap equalizer recovers all 64 QPSK subcarriers; no-CP negative control fails | [hb-084-the-cyclic-prefix.c](handbook/hb-084-the-cyclic-prefix.c) |

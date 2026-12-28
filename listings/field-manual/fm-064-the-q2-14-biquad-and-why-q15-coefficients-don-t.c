@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 2: Filters You Ship / The Q2.14 biquad, and why Q15 coefficients do not work
- * Listing 65 of 69 (index 64, added in December 2026; in book order it follows index 12), exactly as it appears in the book.
+ * Listing 65 of 72 (index 64, added in December 2026; in book order it follows index 12), exactly as it appears in the book.
  * Status: reference-only | Built as: examples/biquad_df1.c | Checked by: needs CMSIS-DSP; impulse response and DC gain compared with the CMSIS-DSP library on a host
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

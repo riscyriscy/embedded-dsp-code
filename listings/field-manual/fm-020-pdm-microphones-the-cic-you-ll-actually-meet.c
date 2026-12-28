@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 4: Multirate and CIC / PDM microphones: a common use of the CIC
- * Listing 21 of 69 (index 20, counting from 0 in book order), exactly as it appears in the book.
+ * Listing 21 of 72 (index 20, counting from 0 in book order), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_cic.h src/fm_cic.c | Checked by: tests/test_filters.c
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

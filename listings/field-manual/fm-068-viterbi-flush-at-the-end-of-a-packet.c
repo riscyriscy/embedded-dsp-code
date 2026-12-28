@@ -1,6 +1,6 @@
 /*
  * Embedded DSP Field Manual, Chapter 9: FEC and the CPU Budget / The Viterbi shape
- * Listing 69 of 69 (index 68, added in December 2026; in book order it follows index 67), exactly as it appears in the book.
+ * Listing 69 of 72 (index 68, added in December 2026; in book order it follows index 67), exactly as it appears in the book.
  * Status: tested | Built as: include/fm_fec.h src/fm_fec.c | Checked by: tests/test_fec.c: the last bits of a packet come out after the tail bits
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */

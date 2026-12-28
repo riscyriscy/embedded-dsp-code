@@ -10,15 +10,15 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
     int32_t q_mid  = timing_interpolate_linear(rx->y_q[0], rx->y_q[1], rx->mu);
 
     // Gardner on I and Q, errors summed. A positive error means the decision is late.
-    int32_t timing_error = gardner_error(&rx->ted_i, i_mid, i_curr)
-                          + gardner_error(&rx->ted_q, q_mid, q_curr);
-    rx->mu -= timing_loop_update(&rx->timing_loop, timing_error);
+    rx->timing_error = gardner_error(&rx->ted_i, i_mid, i_curr)
+                     + gardner_error(&rx->ted_q, q_mid, q_curr);
+    rx->mu -= timing_loop_update(&rx->timing_loop, rx->timing_error);
     if (rx->mu >= 32768)  { rx->mu -= 32768; rx->strobe_count = -1; }   // next decision 3 samples on
     else if (rx->mu < 0)  { rx->mu += 32768; rx->strobe_count = 1; }    // next decision 1 sample on
 
     if (rx->costas_enabled) {
-        int32_t phase_error = costas_phase_error(i_curr, q_curr);
-        costas_update(&rx->costas, phase_error);
+        rx->phase_error = costas_phase_error(i_curr, q_curr);
+        costas_update(&rx->costas, rx->phase_error);
         costas_apply_correction(&rx->costas, &rx->nco);
     }
 

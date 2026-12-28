@@ -1,3 +1,4 @@
+test_bringup: 11 checks, 0 failed -> PASS
 test_chain: 27 checks, 0 failed -> PASS
 test_diffq: 6 checks, 0 failed -> PASS
 test_dma: 11 checks, 0 failed -> PASS

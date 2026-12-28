@@ -1,0 +1,17 @@
+Embedded DSP Field Manual, Chapter 6: Loop Tuning and Bring-Up / Bring-up as a state machine
+Listing 72 of 72 (index 71, added in December 2026; in book order it follows index 70), exactly as it appears in the book.
+Status: not-code | Built as: (output) | Checked by: output of tests/test_bringup.c
+MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
+---
+[bringup] burst 1, sample      1: AGC
+[bringup] burst 1, sample   3910: TIMING
+[bringup] burst 1, sample   4502: CARRIER
+[bringup] burst 1, sample   4938: TRACKING
+[bringup] burst 1, sample  14231: NO_SIGNAL
+[bringup] burst 2, sample      1: AGC
+[bringup] burst 2, sample   1914: TIMING
+[bringup] burst 2, sample   2226: CARRIER
+[bringup] burst 2, sample   3210: TRACKING
+[bringup] burst 2, sample  14231: NO_SIGNAL
+[bringup] burst 1: 0 bit errors in 3510 bits while tracking
+[bringup] burst 2: 0 bit errors in 4374 bits while tracking
