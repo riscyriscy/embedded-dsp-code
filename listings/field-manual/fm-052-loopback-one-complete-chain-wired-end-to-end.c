@@ -16,7 +16,8 @@ typedef struct {
     gardner_ted_t  ted_i, ted_q;
     timing_loop_t  timing_loop;
     costas_loop_t  costas;
-    int32_t        mu;                    // Q15: decision instant, a fraction of a 2-sps sample past y[1]
+    int32_t        mu;                    // Q15: decision instant, a fraction of a 2-sps sample
+                                          // past y[1]
     int            decim_phase;           // which of each pair of ADC samples is kept
     int            strobe_count;          // 2-sps samples since the last decision
     uint32_t       symbols_processed;
@@ -38,7 +39,8 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
     rx->timing_error = gardner_error(&rx->ted_i, i_mid, i_curr)
                        + gardner_error(&rx->ted_q, q_mid, q_curr);
     rx->mu -= timing_loop_update(&rx->timing_loop, rx->timing_error);
-    if (rx->mu >= 32768)  { rx->mu -= 32768; rx->strobe_count = -1; }   // next decision 3 samples on
+    // next decision 3 samples on
+    if (rx->mu >= 32768)  { rx->mu -= 32768; rx->strobe_count = -1; }
     else if (rx->mu < 0)  { rx->mu += 32768; rx->strobe_count = 1; }    // next decision 1 sample on
 
     if (rx->costas_enabled) {
@@ -56,7 +58,8 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
     return data;
 }
 
-// One ADC sample at 4 samples/symbol (fs = 38.4 kHz, carrier at fs/4).
+// One ADC sample, already in Q15 (adc_to_q15(), Chapter 1), at 4 samples/symbol
+// (fs = 38.4 kHz, carrier at fs/4).
 void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample,
                                   uint8_t tx_data_dibit) {
     // Apply the current gain first, then let the AGC measure what came out:

@@ -31,7 +31,8 @@ static uint8_t qpsk_loopback_process_symbol(qpsk_loopback_rx_t *rx, uint8_t tx_d
     return data;
 }
 
-// One ADC sample at 4 samples/symbol (fs = 38.4 kHz, carrier at fs/4).
+// One ADC sample, already in Q15 (adc_to_q15(), Chapter 1), at 4 samples/symbol
+// (fs = 38.4 kHz, carrier at fs/4).
 void qpsk_loopback_process_sample(qpsk_loopback_rx_t *rx, int32_t raw_sample, uint8_t tx_data_dibit) {
     // Apply the current gain first, then let the AGC measure what came out:
     // its feedback loop closes on the OUTPUT power (Q30, at most 1 << 30).

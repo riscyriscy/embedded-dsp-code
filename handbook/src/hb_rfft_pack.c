@@ -18,6 +18,7 @@ void rfft_pack(const float *a, const float *b, complex_t *packed, int N) {
 //   A[k] = (Z[k] + conj(Z[N-k])) / 2
 //   B[k] = (Z[k] - conj(Z[N-k])) / (2j)
 // k=0 and k=N/2 are their own mirrors (Z[N-0] wraps to Z[0]) and need the special case shown.
+// A and B each hold bins 0 to N/2, so each needs room for N/2 + 1 entries.
 void rfft_unpack(const complex_t *Z, complex_t *A, complex_t *B, int N) {
     for (int k = 0; k <= N / 2; k++) {
         int mirror = (k == 0) ? 0 : (N - k);

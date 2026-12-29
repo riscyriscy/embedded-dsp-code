@@ -2,7 +2,8 @@
  * Source: Field Manual, Chapter 6. */
 #include "fm_gate.h"
 
-// Call once per raw input sample. While it returns false, hold the AGC gain and both loops.
+// Call once per input sample, in Q15 (adc_to_q15(), Chapter 1). While it returns false,
+// hold the AGC gain and both loops.
 bool signal_gate_update(signal_gate_t *g, int16_t raw_sample) {
     int32_t p = (int32_t)raw_sample * raw_sample;
     g->power += (p - g->power) >> 6;                    // about 64 samples

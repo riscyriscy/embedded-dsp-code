@@ -5,7 +5,7 @@
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
 // With nothing on the input, the AGC winds its gain to the limit and the timing and carrier
-// loops integrate noise. The gate looks at the raw input, ahead of the AGC, and says whether
+// loops integrate noise. The gate looks at the Q15 input, ahead of the AGC, and says whether
 // there is anything to adapt to. It has two levels and a hang time, so a short fade neither
 // closes nor chatters it.
 typedef struct {
@@ -24,7 +24,8 @@ typedef struct {
     int32_t slow_q8;        // slow average of the gain, 8 extra fraction bits; 0 = not started
 } gain_trend_t;
 
-// Call once per raw input sample. While it returns false, hold the AGC gain and both loops.
+// Call once per input sample, in Q15 (adc_to_q15(), Chapter 1). While it returns false,
+// hold the AGC gain and both loops.
 bool signal_gate_update(signal_gate_t *g, int16_t raw_sample) {
     int32_t p = (int32_t)raw_sample * raw_sample;
     g->power += (p - g->power) >> 6;                    // about 64 samples

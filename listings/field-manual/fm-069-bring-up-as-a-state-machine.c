@@ -6,7 +6,8 @@
  */
 typedef enum { RX_NO_SIGNAL, RX_AGC, RX_TIMING, RX_CARRIER, RX_TRACKING } rx_state_t;
 
-#define RX_LOSS_SYMBOLS 128   // symbols in a row without lock before falling back
+#define RX_LOSS_SYMBOLS  128    // symbols in a row without lock before falling back
+#define RX_STAGE_SYMBOLS 2000   // symbols a loop may take to lock before starting again
 
 typedef struct {
     rx_state_t          state;
@@ -16,5 +17,5 @@ typedef struct {
     gain_trend_t        trend;
     lock_detector_t     agc_lock, timing_lock, carrier_lock;
     uint32_t            seen_symbols;
-    int                 unlocked;
+    int                 unlocked, waiting;      // symbols without lock: tracking, acquiring
 } rx_bringup_t;

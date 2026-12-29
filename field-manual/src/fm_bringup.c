@@ -5,7 +5,7 @@
 // Back to the start: hold the timing and carrier loops and forget what they had learned.
 static void rx_bringup_restart(rx_bringup_t *b) {
     b->state = RX_NO_SIGNAL;
-    b->unlocked = 0;
+    b->unlocked = b->waiting = 0;
     b->trend = (gain_trend_t){ 0 };
     lock_detector_init(&b->agc_lock, 2048, 400, 256);
     lock_detector_init(&b->timing_lock, 2048, 600, 32);
@@ -26,7 +26,8 @@ void rx_bringup_init(rx_bringup_t *b, qpsk_loopback_rx_t *rx) {
     rx_bringup_restart(b);
 }
 
-// One ADC sample. Each state waits for the lock detector of its own stage.
+// One ADC sample, already in Q15 (adc_to_q15(), Chapter 1). Each state waits for the
+// lock detector of its own stage.
 rx_state_t rx_bringup_sample(rx_bringup_t *b, int16_t raw, uint8_t tx_data_dibit) {
     qpsk_loopback_rx_t *rx = b->rx;
     if (!signal_gate_update(&b->gate, raw)) {
@@ -49,18 +50,26 @@ rx_state_t rx_bringup_sample(rx_bringup_t *b, int16_t raw, uint8_t tx_data_dibit
 
     switch (b->state) {
     case RX_TIMING:
-        if (lock_detector_update(&b->timing_lock, rx->timing_error)) b->state = RX_CARRIER;
+    case RX_CARRIER: {
+        bool locked = (b->state == RX_TIMING)
+            ? lock_detector_update(&b->timing_lock, rx->timing_error)
+            : lock_detector_update(&b->carrier_lock, rx->phase_error);
+        if (locked) {
+            b->state = (b->state == RX_TIMING) ? RX_CARRIER : RX_TRACKING;
+            b->waiting = 0;
+        } else if (++b->waiting >= RX_STAGE_SYMBOLS) {
+            rx_bringup_restart(b);                      // a false lock behind us: start over
+            b->state = RX_AGC;
+        }
         break;
-    case RX_CARRIER:
-        if (lock_detector_update(&b->carrier_lock, rx->phase_error)) b->state = RX_TRACKING;
-        break;
+    }
     case RX_TRACKING: {
         bool timing = lock_detector_update(&b->timing_lock, rx->timing_error);
         bool carrier = lock_detector_update(&b->carrier_lock, rx->phase_error);
         b->unlocked = (timing && carrier) ? 0 : b->unlocked + 1;
         if (b->unlocked >= RX_LOSS_SYMBOLS) {
             b->state = timing ? RX_CARRIER : RX_TIMING;
-            b->unlocked = 0;
+            b->unlocked = b->waiting = 0;
         }
         break;
     }

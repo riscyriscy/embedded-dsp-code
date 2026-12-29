@@ -15,3 +15,4 @@ MIT License. The compiled modules under field-manual/ and handbook/ contain this
 [bringup] burst 2, sample  14231: NO_SIGNAL
 [bringup] burst 1: 0 bit errors in 3510 bits while tracking
 [bringup] burst 2: 0 bit errors in 4374 bits while tracking
+[bringup] 800 Hz offset: no carrier lock, started over 2 times in 6000 symbols

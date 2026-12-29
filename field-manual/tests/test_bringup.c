@@ -20,6 +20,9 @@
 
 static uint8_t data[NSYM];
 static int16_t burst[NSAMP], raw[TOTAL];
+#define LONG_SYM 6000
+static uint8_t far_data[LONG_SYM];
+static int16_t far_raw[LONG_SYM * 4];
 static const char *const name[] = { "NO_SIGNAL", "AGC", "TIMING", "CARRIER", "TRACKING" };
 
 typedef struct { uint32_t errs[2], bits[2]; int at[2][5]; int changes; } run_t;
@@ -47,6 +50,25 @@ static run_t run(int lat, bool show) {
     return r;
 }
 
+/* A carrier offset the Costas loop cannot pull in: the machine has to start over, not wait. */
+static void stuck(fixture_t f) {
+    f.cfo_hz = 800.0;
+    fx_make(&f, LONG_SYM, LONG_SYM * 4, far_data, far_raw);
+    qpsk_loopback_rx_t rx; loopback_reset(&rx, 9600.0f);
+    rx_bringup_t b; rx_bringup_init(&b, &rx);
+    rx_state_t was = b.state;
+    int restarts = -1, tracking = 0;                 // the first entry to AGC is not a restart
+    for (int n = 0; n < LONG_SYM * 4; n++) {
+        rx_state_t now = rx_bringup_sample(&b, far_raw[n], 0);
+        if (now == RX_AGC && was != RX_AGC) restarts++;
+        if (now == RX_TRACKING) tracking = 1;
+        was = now;
+    }
+    printf("[bringup] 800 Hz offset: no carrier lock, started over %d times in %d symbols\n", restarts, LONG_SYM);
+    CHECK(!tracking, "800 Hz offset must not reach tracking (%d)", tracking);
+    CHECK(restarts >= 2, "stage timeout starts over (%d)", restarts);
+}
+
 int main(void) {
     fixture_t f = { .amp = 12000.0, .cfo_hz = 45.0, .phase0 = 0.7, .carrier_hz = 9600.0, .delay_sym = 0.3 };
     fx_make(&f, NSYM, NSAMP, data, burst);
@@ -69,5 +91,6 @@ int main(void) {
         CHECK(best.bits[k] > 1000 && best.errs[k] == 0, "burst %d: %u/%u", k + 1, (unsigned)best.errs[k], (unsigned)best.bits[k]);
     }
     CHECK(shown.changes == 10, "five changes for each burst, none extra (%d)", shown.changes);
+    stuck(f);
     TEST_DONE("test_bringup");
 }

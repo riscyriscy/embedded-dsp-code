@@ -37,7 +37,7 @@ make sanitize        # same tests under AddressSanitizer + UBSan
 | `test_chain` | 27 | Full loopback receiver at 4 samples/symbol on a generated signal (`tests/fixture4.h`): no error floor with the loops off, 2000-symbol runs with fractional timing offsets and -45 to +60 Hz carrier offsets, a 200 ppm sample-clock offset over 4000 symbols, a timing-loop-off control, AGC, Costas and timing gains |
 | `test_gate` | 8 | Signal-presence gate (noise, signal, short fade, loss), gain and loops held on noise, AGC lock declared once the gain stops moving |
 | `test_diffq` | 6 | Differential QPSK coding: the Chapter 6 vector, decoding at all four rotations, one error spoiling two data dibits |
-| `test_bringup` | 11 | Bring-up state machine on the loopback signal: two bursts in noise, each stage in order, return to the start when the signal goes, no bit errors while tracking |
+| `test_bringup` | 13 | Bring-up state machine on the loopback signal: two bursts in noise, each stage in order, return to the start when the signal goes, no bit errors while tracking, a fresh start when a loop does not lock in time |
 | `test_vectors` | the book's own harness | "ALL VECTORS OK" |
 
 All 10 pass with `-Wall -Wextra -Wpedantic` and zero warnings, and under ASan+UBSan. "Pass" means the code does what **this repo's tests say**, not that it was validated on hardware.

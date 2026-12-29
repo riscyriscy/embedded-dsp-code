@@ -86,7 +86,7 @@ static void test_formulas(void) {
       CHECK(N > 17.7 && N < 18.0, "Kaiser estimate %.2f taps ('~= 18')", N); }
     /* HB[27] FMAC: max sample rate = Hclk / (2 N) */
     { double hclk = 275e6; CHECK(floor(hclk / (2.0 * 2e6)) == 68.0, "taps sustaining 2 Msps at 275 MHz: %.2f -> at most 68", hclk / (2.0 * 2e6));
-      CHECK_NEAR(hclk / (2.0 * 127.0), 1.08e6, 0.005e6, "127 taps cap the rate at ~1.08 MHz (book)"); }
+      CHECK_NEAR(hclk / (2.0 * 127.0), 1.08e6, 0.005e6, "127 taps cap the rate at ~1.08 Msps (book)"); }
     /* prose arithmetic around Chapter 1: jitter-limited SNR and ENOB */
     CHECK_NEAR(pow(10.0, -74.0 / 20) / (2 * M_PI * 100e3) * 1e12, 318.0, 1.0, "t_j for 74 dB at 100 kHz: ~318 ps");
     CHECK_NEAR(pow(10.0, -74.0 / 20) / (2 * M_PI * 1e6) * 1e12, 32.0, 0.5, "t_j for 74 dB at 1 MHz: ~32 ps");

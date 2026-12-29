@@ -6,7 +6,7 @@
 #include "fm_qformat.h"
 
 // With nothing on the input, the AGC winds its gain to the limit and the timing and carrier
-// loops integrate noise. The gate looks at the raw input, ahead of the AGC, and says whether
+// loops integrate noise. The gate looks at the Q15 input, ahead of the AGC, and says whether
 // there is anything to adapt to. It has two levels and a hang time, so a short fade neither
 // closes nor chatters it.
 typedef struct {

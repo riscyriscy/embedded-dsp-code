@@ -22,6 +22,10 @@ int32_t dc_blocker_process(dc_blocker_t *f, int32_t x) {
 
 // One-pole lowpass: one multiply-add, no design tool. alpha (Q15) sets the cutoff -
 // smaller alpha = more smoothing.
+// The update floors, so a rising step stops up to about 1/alpha counts short
+// of its target (50 for alpha = 0.02, 1 for alpha = 0.8) while a falling step
+// lands exactly; for small alpha, keep extra fractional bits in the state as
+// dc_blocker_t does.
 typedef struct { int32_t state; int32_t alpha_q15; } one_pole_lpf_t;
 
 int32_t one_pole_lpf_process(one_pole_lpf_t *f, int32_t x) {
