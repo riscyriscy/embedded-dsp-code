@@ -5,7 +5,7 @@
  * MIT License. The compiled modules under field-manual/ and handbook/ contain this text, with includes and prototypes added where C needs them.
  */
 // Illustrative AT command sequence for opening a socket and sending data
-// (exact commands are module- and carrier-specific; check the module's AT command reference).
+// (the USO* socket commands are u-blox's; check your module's AT command reference).
 AT+CFUN=1              // enable full functionality (radio on)
 AT+CEREG?               // check network registration status
 AT+CGDCONT=1,"IP","<apn>"   // set the packet-data context (APN) for the carrier

@@ -5,6 +5,7 @@
 #include <float.h>
 #include "check.h"
 #include "hb_filters.h"
+#include "hb_biquad_q15.h"   /* q2_14_mul_round */
 #if defined(__SSE__)
 #include <xmmintrin.h>
 #endif
@@ -251,6 +252,37 @@ static void test_limit_cycles(void) {
     CHECK(mz == total, "magnitude truncation: %d of %d sections decay to exactly 0", mz, total);
 }
 
+/* Second-order resonator with Q2.14 coefficients (|a1| can reach 2), Q15 state, zero input after an impulse.
+ * mode 0: truncate each product; 1: round each product; 2: magnitude-truncate each product; 3: magnitude-truncate the full-precision sum. */
+static int decays_q214(int mode, int32_t a1, int32_t a2) {
+    int32_t y1 = 20000, y2 = 0; int zero = 1;
+    for (int i = 0; i < 3000; i++) {
+        int64_t p1 = (int64_t)a1 * y1, p2 = (int64_t)a2 * y2; int32_t y;
+        if (mode == 0)      y = (int32_t)((p1 >> 14) + (p2 >> 14));
+        else if (mode == 1) y = q2_14_mul_round(a1, y1) + q2_14_mul_round(a2, y2);
+        else if (mode == 2) y = (int32_t)(p1 / 16384 + p2 / 16384);        /* C division truncates toward zero */
+        else                y = (int32_t)((p1 + p2) / 16384);
+        y2 = y1; y1 = y;
+        if (i >= 2800 && y != 0) zero = 0; }
+    return zero;
+}
+static void test_limit_cycles_q214(void) {
+    /* 300 random stable pole pairs over the same ranges, this time keeping the ones with |a1| >= 1. */
+    int z[4] = { 0, 0, 0, 0 }, total = 0, big = 0; lcg_state = 4242;
+    for (int i = 0; i < 300; i++) {
+        double r = 0.8 + 0.19 * (lcg_next() & 0xFFFF) / 65536.0, th = 0.2 + 2.7 * (lcg_next() & 0xFFFF) / 65536.0;
+        int32_t a1 = (int32_t)lrint(2 * r * cos(th) * 16384), a2 = (int32_t)lrint(-r * r * 16384);
+        total++; if (a1 >= 16384 || a1 <= -16384) big++;
+        for (int m = 0; m < 4; m++) z[m] += decays_q214(m, a1, a2);
+    }
+    printf("  [info] Q2.14 limit-cycle sweep (%d sections, %d with |a1| >= 1) decaying to 0: truncate %d, round %d, magnitude per product %d, magnitude on the sum %d\n",
+           total, big, z[0], z[1], z[2], z[3]);
+    CHECK(total == 300 && big == 150, "sweep size %d, %d with |a1| >= 1", total, big);
+    CHECK(z[1] == 0, "rounding: %d sections reach 0", z[1]);
+    CHECK(z[2] == total - 76, "magnitude truncation per product leaves %d of %d sections with a limit cycle", total - z[2], total);
+    CHECK(z[3] == total, "magnitude truncation of the sum: %d of %d sections decay to exactly 0", z[3], total);
+}
+
 /* ---- denormals (HB[7] prose; the FPSCR listing itself is reference-only) ---------------------------------------------------- */
 static int count_subnormal_tail(int ftz, float *last) {
 #if defined(__SSE__)
@@ -281,6 +313,6 @@ static void test_denormals(void) {
 }
 
 int main(void) {
-    test_biquad_float(); test_mul_round(); test_dc_blocker(); test_one_pole(); test_notch(); test_limit_cycles(); test_denormals();
+    test_biquad_float(); test_mul_round(); test_dc_blocker(); test_one_pole(); test_notch(); test_limit_cycles(); test_limit_cycles_q214(); test_denormals();
     TEST_DONE("test_A_filters");
 }
